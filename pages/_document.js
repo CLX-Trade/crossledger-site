@@ -56,7 +56,7 @@ export default function Document() {
               url: "https://www.crossledger.trade",
               logo: "https://www.crossledger.trade/apple-touch-icon.png",
               description: "Settlement infrastructure for cross-border commodity trade.",
-              sameAs: ["https://x.com/CrossLedgerCLX"],
+              sameAs: ["https://x.com/CrossLedgerCLX", "https://t.me/CrossLedgerCLXT"],
             }),
           }}
         />

@@ -144,6 +144,7 @@ export function SiteFooter() {
               <li><Link href="/privacy">Privacy</Link></li>
               <li><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
               <li><a href="https://x.com/CrossLedgerCLX" target="_blank" rel="noopener">X / @CrossLedgerCLX ↗</a></li>
+              <li><a href={SITE.telegram} target="_blank" rel="noopener">Telegram ↗</a></li>
             </ul>
           </div>
         </div>
