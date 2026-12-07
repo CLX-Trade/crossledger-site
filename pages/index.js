@@ -156,13 +156,30 @@ export default function HomePage() {
 
   /* ====== JURISDICTION SCREEN ======
      middleware.js stamps the visitor's IP country into a readable cookie on
-     every homepage load. Fail CLOSED: until the cookie is read, or if it is
-     missing (for example, cookies blocked), the purchase interface stays
-     disabled, as it does for a restricted country. */
+     every homepage load. That cookie can be missing even though the visitor
+     loaded the page: a returning visitor whose one-hour cookie has expired
+     revalidates the cached page, the host answers 304 with no Set-Cookie, and
+     the widget used to stay on "Region not confirmed". So when the cookie is
+     missing, the widget asks /api/geo, which middleware.js answers from the
+     same IP country header and which also re-sets the cookie.
+     Fail CLOSED: until a country is known, or if the lookup fails or times
+     out, the purchase interface stays disabled, as it does for a restricted
+     country. */
   const [geoCountry, setGeoCountry] = useState(null);
   useEffect(() => {
     const m = document.cookie.match(/(?:^|;\s*)clxt_geo=([A-Za-z]{2})/);
-    setGeoCountry(m ? m[1].toUpperCase() : "UNKNOWN");
+    if (m) { setGeoCountry(m[1].toUpperCase()); return; }
+    let done = false;
+    const ctrl = new AbortController();
+    const finish = (code) => { if (!done) { done = true; setGeoCountry(code); } };
+    const timer = setTimeout(() => { ctrl.abort(); finish("UNKNOWN"); }, 8000);
+    fetch("/api/geo", { cache: "no-store", credentials: "same-origin", signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => finish(typeof d?.country === "string" && /^[A-Za-z]{2}$/.test(d.country) ? d.country.toUpperCase() : "UNKNOWN"))
+      .catch(() => finish("UNKNOWN"))
+      .finally(() => clearTimeout(timer));
+    // Unmounting mid-lookup: stop the request and drop its answer.
+    return () => { done = true; clearTimeout(timer); ctrl.abort(); };
   }, []);
   // "XX" is what the middleware writes when the host supplies no country: unknown, so blocked.
   const geoUnknown = geoCountry === null || geoCountry === "UNKNOWN" || geoCountry === "XX";
@@ -397,7 +414,7 @@ export default function HomePage() {
      current amount, rate and allowance. */
   let btn;
   if (CHECKOUT_UNAVAILABLE) btn = { left: "Approve USDT", leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
-  else if (geoBlocked) btn = { left: geoUnknown ? "Region not confirmed" : "Not available in your region", leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
+  else if (geoBlocked) btn = { left: geoCountry === null ? "Checking region…" : geoUnknown ? "Region not confirmed" : "Not available in your region", leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
   else if (!isConnected) btn = { left: "Connect wallet", leftAction: () => { trackEvent("presale_connect_click"); open(); }, right: "Buy CLXT", rightDisabled: true };
   else if (!chainOk) btn = { left: "Switch to Ethereum", leftAction: switchToMainnet, right: "Buy CLXT", rightDisabled: true };
   else if (!saleOpen) btn = { left: saleStatusText, leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
