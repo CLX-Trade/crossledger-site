@@ -36,7 +36,7 @@ export default function TokenFacts() {
             <div className="stat"><div className="v">{pct(locked)}</div><div className="l">of supply locked in vesting</div></div>
             <div className="stat"><div className="v" style={{ fontSize: "clamp(22px, 2.6vw, 30px)" }}>No owner</div><div className="l">on the token contract</div></div>
             <div className="stat"><div className="v">1B</div><div className="l">CLXT, fixed supply</div></div>
-            <div className="stat"><div className="v">1</div><div className="l">live presale contract</div></div>
+            <div className="stat"><div className="v" style={{ fontSize: "clamp(22px, 2.6vw, 30px)" }}>MintMe</div><div className="l">exchange listing, from 13 Dec 2026</div></div>
           </div>
         </div>
       </section>
@@ -82,6 +82,19 @@ export default function TokenFacts() {
         </div>
       </section>
 
+      <section id="market" className="section">
+        <div className="container" style={{ maxWidth: 900 }}>
+          <h2 className="h-section">Where CLXT trades</h2>
+          <p className="lede" style={{ marginTop: 12 }}>CLXT has two markets on <a href={SITE.mintme} target="_blank" rel="noopener">MintMe ↗</a>, CLXT/ETH and CLXT/USDT. They open on 13 December 2026 at 12:30 UTC.</p>
+          <ul style={{ marginTop: 20, display: "grid", gap: 12 }}>
+            <li><strong>Independent exchange.</strong> MintMe is not part of GDN. It is a centralised exchange that holds its users&apos; deposits.</li>
+            <li><strong>GDN is a seller.</strong> GDN may sell CLXT from the owner address on MintMe to fund the platform. It does not provide market making and does not commit to buy CLXT back or support its price.</li>
+            <li><strong>Thin market.</strong> This is a new market on a single exchange. You may be unable to sell at the price you want, or at all.</li>
+            <li><strong>No official pool.</strong> GDN has not created a decentralised exchange pool for the current token. Anyone can create one, so check the contract address, <code>{CONTRACTS.clxt}</code>, before you trade anywhere.</li>
+          </ul>
+        </div>
+      </section>
+
       <section className="section section-soft">
         <div className="container" style={{ maxWidth: 900 }}>
           <h2 className="h-section">Vesting locks</h2>
@@ -120,11 +133,11 @@ export default function TokenFacts() {
                 <tr><td>Presale V2 on the original token <Addr a={CONTRACTS.presaleV2Retired} /></td><td>Retired on 13 October 2026. Do not use.</td></tr>
                 <tr><td>Presale V1 <Addr a={CONTRACTS.presaleV1} /></td><td>Retired on 6 October 2026. Do not use.</td></tr>
                 <tr><td>Earlier presale <Addr a={CONTRACTS.presaleLegacy} /></td><td>Retired on 6 October 2026. Do not use.</td></tr>
-                <tr><td>Uniswap V4 CLXT/USDT position</td><td>A pool of the earlier token, withdrawn on 6 October 2026. CLXT has no exchange listing yet and GDN provides no trading liquidity; anyone can create a pool, so treat unofficial prices with caution.</td></tr>
+                <tr><td>Uniswap V4 CLXT/USDT position</td><td>A pool of the earlier token, withdrawn on 6 October 2026. GDN has not created a pool for the current token. See <a href="#market">Where CLXT trades</a>.</td></tr>
               </tbody>
             </table>
           </div>
-          <p className="small" style={{ marginTop: 16 }}>Buy only through <Link href="/#presale">crossledger.trade</Link> or the verified presale contract. The independent audit by Hashlock is under way and not yet complete. See the <Link href="/whitepaper#risks">risk factors</Link>.</p>
+          <p className="small" style={{ marginTop: 16 }}>Before the presale closes on 13 December 2026 at 12:00 UTC, buy only through <Link href="/#presale">crossledger.trade</Link>. After that, see <a href="#market">Where CLXT trades</a>. No independent audit report has been published yet. See the <Link href="/whitepaper#risks">risk factors</Link>.</p>
         </div>
       </section>
     </Layout>

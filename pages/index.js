@@ -107,9 +107,13 @@ export default function HomePage() {
   const minPurchaseWei = presaleReads?.[2]?.status === "success" ? presaleReads[2].result : null;
   const availableClxtWei = presaleReads?.[3]?.status === "success" ? presaleReads[3].result : null;
   const contractReadsOk = rate !== null && minPurchaseWei !== null && availableClxtWei !== null;
-  const saleOpen = IS_V2 && presaleActive && contractReadsOk;
+  // The site stops offering the presale at the announced close, even if the owner
+  // transaction that closes the contract confirms a little later.
+  const [pastClose, setPastClose] = useState(false);
+  const saleOpen = IS_V2 && presaleActive && contractReadsOk && !pastClose;
   const presaleStatusKnown = presaleReads?.[1]?.status === "success";
-  const saleStatusText = presaleReadPending ? "Checking presale status…"
+  const saleStatusText = pastClose ? "Presale closed"
+    : presaleReadPending ? "Checking presale status…"
     : !presaleStatusKnown || (presaleActive && !contractReadsOk) ? "Presale status unavailable"
     : "Presale paused";
 
@@ -338,6 +342,7 @@ export default function HomePage() {
   };
 
   async function handleApproveUSDT() {
+    if (Date.now() >= PRESALE_CLOSES_AT) { setPastClose(true); return; }
     if (!saleOpen || geoBlocked || !chainOk || !amountValid || !hasInventory || !hasBalance || pending) return;
     const amount = amountWei;
     trackEvent("presale_approve_click");
@@ -364,6 +369,7 @@ export default function HomePage() {
   }
 
   async function handleBuy() {
+    if (Date.now() >= PRESALE_CLOSES_AT) { setPastClose(true); return; }
     if (!saleOpen || geoBlocked || !chainOk || !amountValid || !hasInventory || !hasBalance || !hasAllowance || pending || expectedClxtWei === 0n) return;
     setMsg("info", "Confirm the purchase in your wallet.");
     trackEvent("presale_buy_click");
@@ -413,7 +419,8 @@ export default function HomePage() {
      Recomputed on every render (no memo), so the handlers always see the
      current amount, rate and allowance. */
   let btn;
-  if (CHECKOUT_UNAVAILABLE) btn = { left: "Approve USDT", leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
+  if (pastClose) btn = { left: "Presale closed", leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
+  else if (CHECKOUT_UNAVAILABLE) btn = { left: "Approve USDT", leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
   else if (geoBlocked) btn = { left: geoCountry === null ? "Checking region…" : geoUnknown ? "Region not confirmed" : "Not available in your region", leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
   else if (!isConnected) btn = { left: "Connect wallet", leftAction: () => { trackEvent("presale_connect_click"); open(); }, right: "Buy CLXT", rightDisabled: true };
   else if (!chainOk) btn = { left: "Switch to Ethereum", leftAction: switchToMainnet, right: "Buy CLXT", rightDisabled: true };
@@ -442,7 +449,7 @@ export default function HomePage() {
   useEffect(() => {
     const tick = () => {
       const ms = PRESALE_CLOSES_AT - Date.now();
-      if (ms <= 0) { setCloseText(null); return; }
+      if (ms <= 0) { setCloseText(null); setPastClose(true); return; }
       const d = Math.floor(ms / 86_400_000), h = Math.floor((ms / 3_600_000) % 24), m = Math.floor((ms / 60_000) % 60);
       setCloseText(d > 0 ? `${d}d ${h}h left` : `${h}h ${m}m left`);
     };
@@ -473,8 +480,8 @@ export default function HomePage() {
               <Link href="/how-it-works" className="btn btn-ghost btn-lg">How it works →</Link>
             </div>
             <p className="small muted" style={{ marginTop: 20 }}>
-              CLXT presale: {saleOpen ? <>open at {displayPrice} per CLXT{closeText ? <>, closing Sunday 13 December, 12:00 UTC ({closeText})</> : null}.</> : <>{CHECKOUT_UNAVAILABLE ? "purchases paused while the presale contract is replaced." : saleStatusText}</>}{" "}
-              <a href="#presale"><strong>Buy CLXT →</strong></a> · <a href="#security">Security status</a>
+              CLXT presale: {pastClose ? "closed on 13 December 2026." : saleOpen ? <>open at {displayPrice} per CLXT{closeText ? <>, closing Sunday 13 December, 12:00 UTC ({closeText})</> : null}.</> : <>{CHECKOUT_UNAVAILABLE ? "purchases paused while the presale contract is replaced." : saleStatusText}</>}{" "}
+              {pastClose ? <Link href="/token#market"><strong>Where CLXT trades →</strong></Link> : <a href="#presale"><strong>Buy CLXT →</strong></a>} · <a href="#security">Security status</a>
             </p>
           </div>
           <div className="hero-art"><HeroArt /></div>
@@ -690,6 +697,7 @@ export default function HomePage() {
           <div id="presale" className="widget" ref={presaleRef}>
             <h3><img className="coin" src="/clxt-coin-64.png" srcSet="/clxt-coin-64.png 1x, /clxt-coin-128.png 2x" width="30" height="30" alt="" />CLXT presale</h3>
             <div className="sub">{CHECKOUT_UNAVAILABLE ? "CHECKOUT PAUSED · CONTRACT REPLACEMENT IN PROGRESS" : `CONTRACT ${shortAddr(PRESALE_ADDRESS)} · ETHEREUM`}</div>
+            {pastClose && <div className="widget-msg" role="status">The presale closed on 13 December 2026 at 12:00 UTC. CLXT trading opens on MintMe, an independent exchange, on 13 December 2026 at 12:30 UTC. <Link href="/token#market">Where CLXT trades →</Link></div>}
             {saleOpen && closeText && <div className="row"><span className="k">Presale closes</span><span className="v">13 Dec, 12:00 UTC · {closeText}</span></div>}
             <div className="row"><span className="k">Current price</span><span className="v">{displayPrice}</span></div>
             <div className="row"><span className="k">Minimum purchase</span><span className="v">{fmtUsdtExact(minPurchaseWei)}</span></div>
@@ -804,17 +812,17 @@ export default function HomePage() {
           </div>
           <details className="faq" open><summary>What is CrossLedger?</summary><div className="answer"><p>Settlement software for cross-border commodity trade. A smart contract holds the buyer&apos;s stablecoins for each trade, documents are filed and examined privately on the platform, the platform&apos;s settlement agent instructs payment, and a named arbitrator can rule on disputes. It is built by GDN Group, an Australian trade and advisory group.</p></div></details>
           <details className="faq"><summary>Is the platform live?</summary><div className="answer"><p>Yes. The client portal at <a href={SITE.portal}>app.crossledger.trade</a> is live: companies apply, pass KYC, due diligence and sanctions screening, and are reviewed before their first trade. Comfort letters and trade instruments open once the independent audit of the platform contracts is complete.</p></div></details>
-          <details className="faq"><summary>Can I buy CLXT right now?</summary><div className="answer"><p>{CHECKOUT_UNAVAILABLE ? "Not yet. The first presale contract cannot complete purchases, so the checkout is paused. A corrected contract has been tested and will go live after deployment and a live test purchase. Do not send funds directly to any contract." : "Yes, from the presale widget on this page, unless you are in a restricted jurisdiction."}</p></div></details>
-          <details className="faq"><summary>When does the presale close?</summary><div className="answer"><p>Sunday 13 December 2026 at 12:00 UTC (10pm AEST). The close was first extended from 15 to 22 November, and then to 13 December, as announced on <a href="https://x.com/CrossLedgerCLX" target="_blank" rel="noopener">@CrossLedgerCLX</a>.</p></div></details>
+          <details className="faq"><summary>Can I buy CLXT right now?</summary><div className="answer"><p>{CHECKOUT_UNAVAILABLE ? "Not yet. The first presale contract cannot complete purchases, so the checkout is paused. A corrected contract has been tested and will go live after deployment and a live test purchase. Do not send funds directly to any contract." : pastClose ? <>The presale has closed. CLXT trading opens on MintMe, an independent exchange, on 13 December 2026 at 12:30 UTC. <Link href="/token#market">Where CLXT trades →</Link></> : "Yes, from the presale widget on this page, unless you are in a restricted jurisdiction."}</p></div></details>
+          <details className="faq"><summary>{pastClose ? "When did the presale close?" : "When does the presale close?"}</summary><div className="answer"><p>Sunday 13 December 2026 at 12:00 UTC (10pm AEST). The close was first extended from 15 to 22 November, and then to 13 December, as announced on <a href="https://x.com/CrossLedgerCLX" target="_blank" rel="noopener">@CrossLedgerCLX</a>.</p></div></details>
           <details className="faq"><summary>Which contract is CLXT?</summary><div className="answer"><p>CLXT is <a href={`https://etherscan.io/token/${CONTRACTS.clxt}`} target="_blank" rel="noopener" className="mono">{CONTRACTS.clxt}</a> on Ethereum, the standard OpenZeppelin ERC-20 with a fixed supply and no owner. Add it to your wallet from this page, and buy only here or through the verified presale contract. An earlier CLXT contract, {shortAddr(CONTRACTS.clxtRetired)}, is retired: do not buy it or accept it as CLXT. <Link href="/token#migration">Token facts →</Link></p></div></details>
           <details className="faq"><summary>How do I get USDT on Ethereum?</summary><div className="answer"><p>Buy USDT on an exchange and withdraw it to your own wallet on the Ethereum (ERC-20) network, or buy it inside MetaMask, Coinbase Wallet or Trust Wallet. Keep a little ETH in the same wallet for network fees. USDT on Tron, BNB Chain or other networks will not work with the presale.</p></div></details>
-          <details className="faq"><summary>What are the presale prices?</summary><div className="answer"><p>The published plan is US$0.10, US$0.20, US$0.25 and US$0.50 across four stages. The contract sells at a single owner-set rate and does not enforce stages; the plan is a commitment by GDN. These are sale prices, not valuations, and CrossLedger publishes no listing or target price.</p></div></details>
+          <details className="faq"><summary>What are the presale prices?</summary><div className="answer"><p>{pastClose ? "The presale ran at US$0.10 and closed on 13 December 2026. Stages 2, 3 and 4 of the published plan were not held." : "The published plan is US$0.10, US$0.20, US$0.25 and US$0.50 across four stages. The contract sells at a single owner-set rate and does not enforce stages; the plan is a commitment by GDN."} These are sale prices, not valuations, and CrossLedger publishes no listing or target price.</p></div></details>
           <details className="faq"><summary>What is the minimum purchase?</summary><div className="answer"><p>The contract enforces the minimum on-chain{minPurchaseWei !== null ? <>, currently {fmtUsdtExact(minPurchaseWei)}</> : null}, and the presale box above always shows the live figure.</p></div></details>
           <details className="faq"><summary>Is the code audited?</summary><div className="answer"><p>The independent audit is under way. Hashlock, an Australian smart-contract security firm, is auditing the CLXT token and presale contracts, and the report will be published on this site. Until then, treat the contracts as unaudited. The platform&apos;s trade contracts will be audited before they hold any third-party funds.</p></div></details>
           <details className="faq"><summary>What wallets work?</summary><div className="answer"><p>Any Ethereum wallet supporting WalletConnect, including MetaMask, Coinbase Wallet, Trust Wallet, Rainbow and Ledger. On mobile, open this site in your wallet&apos;s browser or scan the WalletConnect QR code.</p></div></details>
           <details className="faq"><summary>How is GDN regulated in Australia?</summary><div className="answer"><p>GDN Enterprise Pty Ltd is an Australian proprietary company registered with ASIC. It does not hold an Australian Financial Services Licence. GDN has received Australian legal advice and, on that advice, Australian residents may take part in the presale. Digital asset regulation in Australia is being reformed and the position may change.</p></div></details>
           <details className="faq"><summary>Who can take part?</summary><div className="answer"><p>CLXT is not offered to residents of Canada, China, North Korea, Iran, Syria, Cuba or other comprehensively sanctioned jurisdictions. The IP-based screen is not proof of residence, so confirming eligibility under your own law is your responsibility.</p></div></details>
-          <details className="faq"><summary>What are the main risks?</summary><div className="answer"><p>Total loss, development risk, smart-contract risk (the independent audit is under way and not yet complete), concentration of supply (60% is locked, but 38% sits unlocked in the owner address), regulatory change, and no guaranteed exchange listing. Read the <Link href="/whitepaper#risks">full risk factors</Link>.</p></div></details>
+          <details className="faq"><summary>What are the main risks?</summary><div className="answer"><p>Total loss, development risk, smart-contract risk (the independent audit is under way and not yet complete), concentration of supply (60% is locked, but 38% sits unlocked in the owner address), regulatory change, and a thin market: CLXT has a single exchange listing, opening 13 December 2026, and you may be unable to sell at the price you want, or at all. Read the <Link href="/whitepaper#risks">full risk factors</Link>.</p></div></details>
         </div>
       </section>
 
