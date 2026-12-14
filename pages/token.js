@@ -36,7 +36,7 @@ export default function TokenFacts() {
             <div className="stat"><div className="v">{pct(locked)}</div><div className="l">of supply locked in vesting</div></div>
             <div className="stat"><div className="v" style={{ fontSize: "clamp(22px, 2.6vw, 30px)" }}>No owner</div><div className="l">on the token contract</div></div>
             <div className="stat"><div className="v">1B</div><div className="l">CLXT, fixed supply</div></div>
-            <div className="stat"><div className="v" style={{ fontSize: "clamp(22px, 2.6vw, 30px)" }}>MintMe</div><div className="l">exchange listing, trading not open yet</div></div>
+            <div className="stat"><div className="v" style={{ fontSize: "clamp(22px, 2.6vw, 30px)" }}>MintMe</div><div className="l">exchange listing, trading since 14 Dec 2026</div></div>
           </div>
         </div>
       </section>
@@ -85,7 +85,7 @@ export default function TokenFacts() {
       <section id="market" className="section">
         <div className="container" style={{ maxWidth: 900 }}>
           <h2 className="h-section">Where CLXT trades</h2>
-          <p className="lede" style={{ marginTop: 12 }}>CLXT has two markets on <a href={SITE.mintme} target="_blank" rel="noopener">MintMe ↗</a>, CLXT/ETH and CLXT/USDT. Trading on them has not opened yet. We will announce it on <a href="https://x.com/CrossLedgerCLX" target="_blank" rel="noopener">@CrossLedgerCLX</a> as soon as it does.</p>
+          <p className="lede" style={{ marginTop: 12 }}>CLXT has two markets on <a href={SITE.mintme} target="_blank" rel="noopener">MintMe ↗</a>, CLXT/ETH and CLXT/USDT. Trading on them opened on 14 December 2026.</p>
           <ul style={{ marginTop: 20, display: "grid", gap: 12 }}>
             <li><strong>Independent exchange.</strong> MintMe is not part of GDN. It is a centralised exchange that holds its users&apos; deposits.</li>
             <li><strong>GDN is a seller.</strong> GDN may sell CLXT from the owner address on MintMe to fund the platform. It does not provide market making and does not commit to buy CLXT back or support its price.</li>
