@@ -5,7 +5,8 @@
 //
 // Platform-focused: no price and no presale call to action on this page.
 // Each email link sends a contact_email_click event (topic only) to GA4; the
-// Telegram link sends contact_telegram_click.
+// Telegram links send contact_telegram_channel_click (announcement channel) and
+// contact_telegram_click (direct messages).
 import Link from "next/link";
 import { trackEvent } from "../lib/analytics";
 import Layout from "../components/Layout";
@@ -28,7 +29,8 @@ export default function Contact() {
             <p className="lede" style={{ marginTop: 20 }}>A person reads every message, and we aim to reply within two business days. It helps to include the commodity, a typical parcel size, the corridor, and where your deals currently stall.</p>
             <dl className="dl">
               <dt>Email</dt><dd><a href={`mailto:${SITE.email}?subject=CrossLedger%20enquiry`} onClick={() => trackEvent("contact_email_click", { topic: "general" })}>{SITE.email}</a></dd>
-              <dt>Telegram</dt><dd><a href={SITE.telegram} target="_blank" rel="noopener" onClick={() => trackEvent("contact_telegram_click")}>{SITE.telegramHandle}</a> (direct messages; we never ask for payment or wallet details by message)</dd>
+              <dt>Telegram channel</dt><dd><a href={SITE.telegramChannel} target="_blank" rel="noopener" onClick={() => trackEvent("contact_telegram_channel_click")}>{SITE.telegramChannelLabel}</a> (official announcements)</dd>
+              <dt>Telegram messages</dt><dd><a href={SITE.telegram} target="_blank" rel="noopener" onClick={() => trackEvent("contact_telegram_click")}>{SITE.telegramHandle}</a> (direct messages; we never ask for payment or wallet details by message)</dd>
               <dt>Office</dt><dd>{SITE.address}</dd>
               <dt>Hours</dt><dd>Monday to Friday, 9am to 5pm AEST</dd>
             </dl>
