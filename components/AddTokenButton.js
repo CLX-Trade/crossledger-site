@@ -23,8 +23,9 @@ import { trackEvent } from "../lib/analytics";
 // Absolute production URL: the wallet saves this address and fetches the image
 // itself, long after the visit. Preview deployments sit behind Vercel login,
 // so a relative or preview URL would leave the icon blank. Do not rename or
-// remove this file while holders may have it saved.
-const TOKEN_IMAGE = `${SITE.url}/clxt-logo-cmc.png`;
+// remove this file while holders may have it saved. The same goes for
+// clxt-logo-cmc.png, which this button sent until 16 December 2026.
+const TOKEN_IMAGE = `${SITE.url}/clxt-wallet-icon.png`;
 
 export default function AddTokenButton() {
   const { open } = useAppKit();
