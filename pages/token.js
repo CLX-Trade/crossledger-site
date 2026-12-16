@@ -88,7 +88,7 @@ export default function TokenFacts() {
           <h2 className="h-section">Where CLXT trades</h2>
           <p className="lede" style={{ marginTop: 12 }}>CLXT has two markets on <a href={SITE.mintme} target="_blank" rel="noopener">MintMe ↗</a>, CLXT/ETH and CLXT/USDT. Trading on them opened on 14 December 2026.</p>
           <ul style={{ marginTop: 20, display: "grid", gap: 12 }}>
-            <li><strong>Independent exchange.</strong> MintMe is not part of GDN. It is a centralised exchange that holds its users&apos; deposits.</li>
+            <li><strong>Independent exchange.</strong> MintMe is not part of GDN. It is a centralised exchange that holds its users&apos; deposits. Its DEX option takes payment straight from your own wallet instead.</li>
             <li><strong>GDN is a seller.</strong> GDN may sell CLXT from the owner address on MintMe to fund the platform. It does not provide market making and does not commit to buy CLXT back or support its price.</li>
             <li><strong>Thin market.</strong> This is a new market on a single exchange. You may be unable to sell at the price you want, or at all.</li>
             <li><strong>No official pool.</strong> GDN has not created a decentralised exchange pool for the current token. Anyone can create one, so check the contract address, <code>{CONTRACTS.clxt}</code>, before you trade anywhere.</li>
@@ -99,9 +99,10 @@ export default function TokenFacts() {
       <section id="buy" className="section" style={{ paddingTop: 0 }}>
         <div className="container" style={{ maxWidth: 900 }}>
           <h2 className="h-section">How to buy CLXT</h2>
-          <p className="lede" style={{ marginTop: 12 }}>CLXT is bought on MintMe with USDT or ETH, and you need a MintMe account first. It is a new, thin market and GDN is a seller there, so read <a href="#market">where CLXT trades</a> before you buy.</p>
+          <p className="lede" style={{ marginTop: 12 }}>CLXT is bought on MintMe, and there are two ways: through a MintMe account with USDT or ETH, or <a href="#buy-wallet">straight from your own wallet</a> with ETH. People in the United States can use only the wallet route. It is a new, thin market and GDN is a seller there, so read <a href="#market">where CLXT trades</a> before you buy.</p>
+          <h3 style={{ marginTop: 28 }}>Through a MintMe account</h3>
           <div className="steps">
-            <div className="step"><div className="n">01</div><h4>Open a MintMe account</h4><p>Sign up at <a href={SITE.mintme} target="_blank" rel="noopener">mintme.com ↗</a>. MintMe is an independent exchange and its own terms apply. MintMe does not allow people in the United States to hold or trade in MintMe accounts.</p></div>
+            <div className="step"><div className="n">01</div><h4>Open a MintMe account</h4><p>Sign up at <a href={SITE.mintme} target="_blank" rel="noopener">mintme.com ↗</a>. MintMe is an independent exchange and its own terms apply. MintMe does not allow people in the United States to hold or trade in MintMe accounts. If that is you, use <a href="#buy-wallet">the wallet route</a>.</p></div>
             <div className="step"><div className="n">02</div><h4>Deposit USDT or ETH</h4><p>In your MintMe wallet, choose deposit and send USDT or ETH to the address MintMe shows you. Check the network it names before you send.</p></div>
             <div className="step"><div className="n">03</div><h4>Open the CLXT market</h4><p>Use the links below. On MintMe, check that the token page shows the contract <code>{shortAddr(CONTRACTS.clxt)}</code> before you trade.</p></div>
             <div className="step"><div className="n">04</div><h4>Place a buy order</h4><p>Enter the amount of CLXT and your price, check the total, then confirm. An order fills only against a sell order at your price or lower.</p></div>
@@ -109,6 +110,17 @@ export default function TokenFacts() {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 24 }}>
             <a className="btn btn-primary" href={SITE.mintmeUsdt} target="_blank" rel="noopener" onClick={() => trackEvent("mintme_click", { market: "CLXT_USDT" })}>CLXT/USDT market on MintMe ↗</a>
             <a className="btn btn-outline" href={SITE.mintmeEth} target="_blank" rel="noopener" onClick={() => trackEvent("mintme_click", { market: "CLXT_ETH" })}>CLXT/ETH market on MintMe ↗</a>
+          </div>
+          <h3 id="buy-wallet" style={{ marginTop: 40 }}>From your own wallet, including buyers in the United States</h3>
+          <p style={{ marginTop: 12 }}>MintMe&apos;s <a href="https://www.mintme.com/terms-of-service" target="_blank" rel="noopener">terms ↗</a> (clause 7.4.1) let people in the United States trade through MintMe DEX directly from their own wallets.</p>
+          <div className="steps">
+            <div className="step"><div className="n">01</div><h4>Open CLXT on MintMe</h4><p>Go to the <a href={SITE.mintme} target="_blank" rel="noopener">CLXT page ↗</a> and choose the DEX tab. Check that the page shows the contract <code>{shortAddr(CONTRACTS.clxt)}</code>.</p></div>
+            <div className="step"><div className="n">02</div><h4>Connect your wallet</h4><p>Connect a wallet such as MetaMask and approve MintMe&apos;s sign in request. Never type your recovery phrase into any website.</p></div>
+            <div className="step"><div className="n">03</div><h4>Enter the amount</h4><p>Enter the ETH you want to spend and MintMe shows the CLXT you receive. Fees are included, so a small purchase costs more per CLXT. On 16 December 2026 the minimum was about 0.001 ETH.</p></div>
+            <div className="step"><div className="n">04</div><h4>Confirm the payment</h4><p>Check the amounts, then confirm in your wallet without delay. If a payment expires, MintMe retries it when it arrives within 24 hours. After that it appears in the CEX tab, the account side of MintMe that is closed to people in the United States.</p></div>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 24 }}>
+            <a className="btn btn-primary" href={SITE.mintme} target="_blank" rel="noopener" onClick={() => trackEvent("mintme_click", { market: "CLXT_DEX" })}>Buy from your own wallet on MintMe ↗</a>
           </div>
           <p className="small" style={{ marginTop: 16 }}>CLXT is high risk, including total loss of the amount paid. GDN does not hold your funds on MintMe and cannot reverse trades there; questions about a MintMe account go to MintMe support. GDN will never ask you to send funds to a person or a private wallet to buy CLXT.</p>
         </div>
