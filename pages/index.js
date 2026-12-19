@@ -291,6 +291,12 @@ export default function HomePage() {
             <p>CoinGabbar, a crypto news and listings site, has CLXT&apos;s details for a listing. We will add the link here once the page is live. CoinGabbar is an information site: CLXT itself is bought on MintMe.</p>
             <div className="card-meta"><a href={SITE.coingabbar} target="_blank" rel="noopener">Visit CoinGabbar ↗</a></div>
           </div>
+          <div className="card" style={{ marginTop: 20 }}>
+            <span className="tag">From 11 January 2027</span>
+            <h3 className="h-card">CLXT Holder Bonus: hold, and receive 50% more</h3>
+            <p>Buy at least 1,000 CLXT on MintMe between 11 January and 10 February 2027, hold it in your own wallet until 11 May 2027, and GDN sends you 50% more, from a pool of 2,000,000 CLXT. Purchases before 11 January do not count. Not open to residents of the United States and some other countries.</p>
+            <div className="hero-actions" style={{ marginTop: 18 }}><Link className="btn btn-primary" href="/holder-bonus">See the terms →</Link></div>
+          </div>
           <div className="notice warn" style={{ marginTop: 20 }}>
             {Icon.warn}
             <div>

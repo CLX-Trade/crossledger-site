@@ -101,6 +101,7 @@ export default function TokenFacts() {
         <div className="container" style={{ maxWidth: 900 }}>
           <h2 className="h-section">How to buy CLXT</h2>
           <p className="lede" style={{ marginTop: 12 }}>CLXT is bought on MintMe, and there are two ways: through a MintMe account with USDT or ETH, or <a href="#buy-wallet">straight from your own wallet</a> with ETH. People in the United States can use only the wallet route. It is a new, thin market and GDN is a seller there, so read <a href="#market">where CLXT trades</a> before you buy.</p>
+          <p style={{ marginTop: 12 }}>From 11 January to 10 February 2027, purchases of at least 1,000 CLXT can qualify for the <Link href="/holder-bonus">CLXT Holder Bonus</Link>. It is not open to residents of the United States and some other countries.</p>
           <h3 style={{ marginTop: 28 }}>Through a MintMe account</h3>
           <div className="steps">
             <div className="step"><div className="n">01</div><h4>Open a MintMe account</h4><p>Sign up at <a href={SITE.mintme} target="_blank" rel="noopener">mintme.com ↗</a>. MintMe is an independent exchange and its own terms apply. MintMe does not allow people in the United States to hold or trade in MintMe accounts. If that is you, use <a href="#buy-wallet">the wallet route</a>.</p></div>
