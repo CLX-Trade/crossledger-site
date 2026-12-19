@@ -86,11 +86,12 @@ export default function TokenFacts() {
       <section id="market" className="section">
         <div className="container" style={{ maxWidth: 900 }}>
           <h2 className="h-section">Where CLXT trades</h2>
-          <p className="lede" style={{ marginTop: 12 }}>CLXT has two markets on <a href={SITE.mintme} target="_blank" rel="noopener">MintMe ↗</a>, CLXT/ETH and CLXT/USDT. Trading on them opened on 14 December 2026.</p>
+          <p className="lede" style={{ marginTop: 12 }}>CLXT has three markets on <a href={SITE.mintme} target="_blank" rel="noopener">MintMe ↗</a>. CLXT/USDT and CLXT/ETH opened on 14 December 2026, and CLXT/MINTME on 17 December. GDN&apos;s own sell orders are on the USDT and ETH markets.</p>
           <ul style={{ marginTop: 20, display: "grid", gap: 12 }}>
             <li><strong>Independent exchange.</strong> MintMe is not part of GDN. It is a centralised exchange that holds its users&apos; deposits. Its DEX option takes payment straight from your own wallet instead.</li>
             <li><strong>GDN is a seller.</strong> GDN may sell CLXT from the owner address on MintMe to fund the platform. It does not provide market making and does not commit to buy CLXT back or support its price.</li>
             <li><strong>Thin market.</strong> This is a new market on a single exchange. You may be unable to sell at the price you want, or at all.</li>
+            <li><strong>Coming soon: CoinGabbar.</strong> <a href={SITE.coingabbar} target="_blank" rel="noopener">CoinGabbar ↗</a>, a crypto news and listings site, has CLXT&apos;s details for a listing. It is an information site, so CLXT itself is bought on MintMe.</li>
             <li><strong>No official pool.</strong> GDN has not created a decentralised exchange pool for the current token. Anyone can create one, so check the contract address, <code>{CONTRACTS.clxt}</code>, before you trade anywhere.</li>
           </ul>
         </div>
@@ -152,7 +153,7 @@ export default function TokenFacts() {
             <div className="card"><span className="tag ok">No owner</span><h3 className="h-card">Token ownership</h3><p>The CLXT contract has no owner and no admin functions, so there is nothing to renounce and no account, including GDN&apos;s, can change it.</p><div className="card-meta"><a href={`https://etherscan.io/address/${CONTRACTS.clxt}#code`} target="_blank" rel="noopener">Token source ↗</a></div></div>
             <div className="card"><span className="tag ok">Cannot be paused</span><h3 className="h-card">Transfers</h3><p>The contract has no pause, trading switch, blocklist or transfer fee. Transfers work the same way for every holder.</p><div className="card-meta"><a href={`https://etherscan.io/address/${CONTRACTS.clxt}#code`} target="_blank" rel="noopener">Token source ↗</a></div></div>
             <div className="card"><span className="tag ok">Fixed</span><h3 className="h-card">Supply</h3><p>All 1,000,000,000 CLXT were created once, at deployment. There is no mint function and no staking, so the reported supply is the actual supply.</p><div className="card-meta"><a href={`https://etherscan.io/address/${CONTRACTS.clxt}#code`} target="_blank" rel="noopener">Token source ↗</a></div></div>
-            <div className="card"><span className="tag">Owner controlled</span><h3 className="h-card">Presale V2</h3><p>The presale used a single rate and closed on 13 December 2026. Its owner can change the rate, minimum purchase and treasury, pause the sale and withdraw unsold tokens. It was funded with 20,000,000 CLXT. The four published stages allocate 17,000,000 CLXT; the remaining 3,000,000 CLXT has no allocation in that stage plan.</p><div className="card-meta"><a href={`https://etherscan.io/address/${V2}#code`} target="_blank" rel="noopener">V2 source ↗</a></div></div>
+            <div className="card"><span className="tag">Owner controlled</span><h3 className="h-card">Presale V2</h3><p>The presale used a single rate and closed on 13 December 2026. Its owner can change the rate, minimum purchase and treasury, reopen the sale and withdraw unsold tokens. It was funded with 20,000,000 CLXT. The four published stages allocate 17,000,000 CLXT; the remaining 3,000,000 CLXT has no allocation in that stage plan.</p><div className="card-meta"><a href={`https://etherscan.io/address/${V2}#code`} target="_blank" rel="noopener">V2 source ↗</a></div></div>
           </div>
 
           <h3 className="h-card" style={{ marginTop: 40 }}>Retired contracts</h3>
@@ -168,7 +169,7 @@ export default function TokenFacts() {
               </tbody>
             </table>
           </div>
-          <p className="small" style={{ marginTop: 16 }}>Before the presale closes on 13 December 2026 at 12:00 UTC, buy only through <Link href="/#presale">crossledger.trade</Link>. After that, see <a href="#market">Where CLXT trades</a>. No independent audit report has been published yet. See the <Link href="/whitepaper#risks">risk factors</Link>.</p>
+          <p className="small" style={{ marginTop: 16 }}>Audit: Hashlock has completed its audit of the CLXT token and presale contracts, and has confirmed to GDN that it found no issues and that no further work is needed. The report link and Etherscan&apos;s audit marking are to follow. See <Link href="/#security">security status</Link>, <a href="#market">where CLXT trades</a> and the <Link href="/whitepaper#risks">risk factors</Link>.</p>
         </div>
       </section>
     </Layout>
