@@ -6,8 +6,8 @@ import { CONTRACTS, SITE, lockUrl, shortAddr } from "../lib/site";
 
 // Version and status. Update the date and the "Before you read" box whenever a
 // fact below changes on-chain.
-const VERSION = "2.3";
-const UPDATED = "8 November 2026";
+const VERSION = "2.4";
+const UPDATED = "20 December 2026";
 
 const TOC = [
   { id: "abstract", title: "A settlement layer for physical commodity trade" },
@@ -191,7 +191,7 @@ export default function Whitepaper() {
     <Layout>
       <Seo
         title="CrossLedger Whitepaper | Settlement Infrastructure for Commodity Trade"
-        description="The CrossLedger whitepaper, version 2.0: a document registry, conditional escrow and inspection attestations for cross-border commodity trade, and the CLXT token."
+        description="The CrossLedger whitepaper: a document registry, conditional escrow and inspection attestations for cross-border commodity trade, and the CLXT token."
         path="/whitepaper"
         type="article"
         jsonLd={{
@@ -229,10 +229,10 @@ export default function Whitepaper() {
               <div className="callout">
                 <span className="badge-outline">Before you read</span>
                 <h2 style={{ marginTop: 14 }}>What is true today</h2>
-                <p>CrossLedger has moved from paper to execution. The CLXT token and the presale are live on Ethereum, the client portal at <a href={SITE.portal}>app.crossledger.trade</a> is onboarding companies, and Hashlock&apos;s independent audit of the token and presale contracts is under way. The platform contracts are audited next, and comfort letters and trade instruments open only after that, so no commercial trade has settled yet. This paper separates what exists from what is planned, and says which is which.</p>
-                <p><strong>CLXT is <Addr a={CONTRACTS.clxt} kind="token" /></strong>, the standard OpenZeppelin ERC-20 (see <a href="#supply">Token contract and supply</a>). Purchases run through the presale contract <Addr a={CONTRACTS.presaleV2 || CONTRACTS.presaleCurrent} />, whose source code is verified on Etherscan. Buy only through crossledger.trade or the verified presale contract, and never send funds to any address directly.</p>
+                <p>CrossLedger has moved from paper to execution. The CLXT token is live on Ethereum and trades on MintMe, the client portal at <a href={SITE.portal}>app.crossledger.trade</a> is onboarding companies, and Hashlock has completed its audit of the token and presale contracts, confirming to GDN that it found no issues. The platform contracts are audited next, and comfort letters and trade instruments open only after that, so no commercial trade has settled yet. This paper separates what exists from what is planned, and says which is which.</p>
+                <p><strong>CLXT is <Addr a={CONTRACTS.clxt} kind="token" /></strong>, the standard OpenZeppelin ERC-20 (see <a href="#supply">Token contract and supply</a>). The presale closed on 13 December 2026. CLXT is now bought on MintMe, an independent exchange: see <Link href="/token#buy">how to buy CLXT</Link>. Check the contract address first, and never send funds to a person or a private wallet to buy CLXT.</p>
                 <div className="actions">
-                  <Link href="/#presale" className="btn btn-primary">Check presale status →</Link>
+                  <Link href="/token#buy" className="btn btn-primary">How to buy CLXT →</Link>
                   <Link href="/how-it-works" className="btn btn-outline">How CrossLedger works</Link>
                 </div>
                 <div className="callout-inner">
@@ -248,6 +248,7 @@ export default function Whitepaper() {
                     <li>6 October 2026: 600,000,000 CLXT (60% of supply) locked in public, non-cancelable vesting; token contract ownership renounced; two retired presale contracts switched off and emptied.</li>
                     <li>Version 2.2 (13 October 2026): CLXT moved to a new, standard token contract with a fixed supply and no owner, with the vesting locks re-created on the same amounts and dates, and the presale moved to the new token.</li>
                     <li>Version 2.3 (8 November 2026): status updated. The client portal is live for onboarding, the deal workflow is built, and Hashlock&apos;s independent audit of the token and presale contracts is under way.</li>
+                    <li>Version 2.4 (20 December 2026): status updated. The presale closed on 13 December 2026, CLXT has traded on MintMe since 14 December, and Hashlock has completed its audit of the token and presale contracts.</li>
                   </ul>
                 </div>
               </div>
@@ -351,8 +352,8 @@ export default function Whitepaper() {
                     <tr><td>Token contract owner</td><td>None. The contract has no owner and no admin functions</td></tr>
                     <tr><td>Owner and treasury address</td><td><Addr a={CONTRACTS.owner} /></td></tr>
                     <tr><td>Locked in vesting</td><td>600,000,000 CLXT (60%) in three non-cancelable Sablier streams; see <a href="#allocation">Allocation</a></td></tr>
-                    <tr><td>Held by owner address, unlocked</td><td>380,000,000 CLXT (38%)</td></tr>
-                    <tr><td>Held by V2 presale contract (for sale)</td><td>20,000,000 CLXT</td></tr>
+                    <tr><td>Held by owner address, unlocked</td><td>363,999,850 CLXT (36.4%) on 20 December 2026; see <Link href="/token">every holder</Link></td></tr>
+                    <tr><td>Held by V2 presale contract (closed, unsold)</td><td>20,000,000 CLXT</td></tr>
                     <tr><td>Retired presale contracts</td><td>V1, an earlier unused presale and the V2 contract on the original token, all switched off and emptied</td></tr>
                     <tr><td>Escrow contract</td><td><Addr a={CONTRACTS.escrow} /> (first version; not independently audited, not in commercial use)</td></tr>
                   </tbody>
@@ -376,7 +377,7 @@ export default function Whitepaper() {
                     <tr><td>Ecosystem and trade incentives</td><td className="num">35%</td><td className="num">350,000,000</td><td>Rebates for early trades, corridor onboarding, verifier incentives. Locked: nothing released until 6 April 2027, then linear to 6 October 2029 (<a href={lockUrl(1797)} target="_blank" rel="noopener">Sablier #1797</a>)</td></tr>
                     <tr><td>Treasury and compliance</td><td className="num">20%</td><td className="num">200,000,000</td><td>Licensing, audits, legal, operating reserve</td></tr>
                     <tr><td>Founders and team</td><td className="num">15%</td><td className="num">150,000,000</td><td>Locked: nothing released until 6 October 2027, then linear to 6 October 2029 (<a href={lockUrl(1798)} target="_blank" rel="noopener">Sablier #1798</a>)</td></tr>
-                    <tr><td>Strategic investors (includes public presale)</td><td className="num">15%</td><td className="num">150,000,000</td><td>A 125,001,000 CLXT strategic allocation, held unlocked in the owner address since the 13 October 2026 migration, and the staged public presale</td></tr>
+                    <tr><td>Strategic investors (includes public presale)</td><td className="num">15%</td><td className="num">150,000,000</td><td>A 125,001,000 CLXT strategic allocation, held unlocked in the owner address since the 13 October 2026 migration, and the public presale, which closed on 13 December 2026</td></tr>
                     <tr><td>Exchange and liquidity</td><td className="num">10%</td><td className="num">100,000,000</td><td>Liquidity pools and market-making at listing. Timelocked until 6 October 2027 (<a href={lockUrl(1799)} target="_blank" rel="noopener">Sablier #1799</a>)</td></tr>
                     <tr><td>Operations and partnerships</td><td className="num">5%</td><td className="num">50,000,000</td><td>Integrations and commercial partnerships</td></tr>
                   </tbody>
@@ -391,7 +392,7 @@ export default function Whitepaper() {
               <p>Every step was rehearsed on a copy of Ethereum mainnet before it was signed, and the resulting state was checked on-chain afterwards. That was an internal review, not an independent audit.</p>
 
               <h3 id="presale">Presale</h3>
-              <p>The public presale sells CLXT for USDT on Ethereum through a contract that delivers tokens to the buyer in the same transaction. The published plan has four stages:</p>
+              <p>The public presale ran at the Stage 1 price and closed on 13 December 2026. It offered CLXT for USDT on Ethereum through a contract that delivers tokens to the buyer in the same transaction. Stages 2 to 4 were not held. The published plan had four stages:</p>
               <div className="table-wrap">
                 <table className="data">
                   <thead><tr><th>Stage</th><th className="num">Price per CLXT</th><th className="num">CLXT per USDT</th><th className="num">Planned allocation</th></tr></thead>
@@ -403,11 +404,11 @@ export default function Whitepaper() {
                   </tbody>
                 </table>
               </div>
-              <p>Be clear about what the contract enforces. It sells at a single rate set by the owner; it does not enforce stage allocations or move between stages automatically. The owner can change the rate, minimum purchase and treasury, pause the sale and withdraw unsold tokens. The contract also enforces a minimum purchase on-chain, shown live on the presale page. Stage pricing is a commitment by GDN, not a property of the code. The four stages total 17,000,000 CLXT, while V2 was funded with 20,000,000 CLXT. The additional 3,000,000 CLXT has no allocation in the published stage plan. The strategic allocation (125,001,000 CLXT, now in the owner address) and the V2 funding total 145,001,000 CLXT, compared with the planned 150,000,000 CLXT strategic allocation; the allocation of the remaining 4,999,000 CLXT is not specified here.</p>
-              <p>Each stage price is a sale price, not a valuation. CrossLedger publishes no listing price, target price or expected return, and nothing guarantees that CLXT will be listed on any exchange or trade at or above the price paid.</p>
+              <p>Be clear about what the contract enforces. It sells at a single rate set by the owner; it does not enforce stage allocations or move between stages automatically. The owner can change the rate, minimum purchase and treasury, pause the sale and withdraw unsold tokens. The contract also enforces a minimum purchase on-chain. Stage pricing is a commitment by GDN, not a property of the code. The four stages total 17,000,000 CLXT, while V2 was funded with 20,000,000 CLXT. The additional 3,000,000 CLXT has no allocation in the published stage plan. The strategic allocation (125,001,000 CLXT, now in the owner address) and the V2 funding total 145,001,000 CLXT, compared with the planned 150,000,000 CLXT strategic allocation; the allocation of the remaining 4,999,000 CLXT is not specified here.</p>
+              <p>Each stage price is a sale price, not a valuation. CrossLedger publishes no target price or expected return, and nothing guarantees that CLXT will trade at or above the price paid. CLXT has traded on MintMe, an independent exchange, since 14 December 2026: see <Link href="/token#market">where CLXT trades</Link>.</p>
 
               <h3 id="presale-contracts">Presale contracts</h3>
-              <p>The live presale contract, CLXPresaleV2, makes its token calls through a wrapper that works with both standard tokens and mainnet USDT, which returns no value from <code>transferFrom</code>. It enforces a minimum purchase on-chain and takes a buyer-set minimum output, so a pending purchase reverts rather than fill at a worse rate if the owner changes the rate first. In a mainnet-fork test it completed a 200 USDT purchase, paying the treasury and delivering 2,000 CLXT to the buyer, and rolled back every failure case tested. Its source is verified on Etherscan as an exact match.</p>
+              <p>The presale contract, CLXPresaleV2, closed on 13 December 2026. It makes its token calls through a wrapper that works with both standard tokens and mainnet USDT, which returns no value from <code>transferFrom</code>. It enforces a minimum purchase on-chain and takes a buyer-set minimum output, so a pending purchase reverts rather than fill at a worse rate if the owner changes the rate first. In a mainnet-fork test it completed a 200 USDT purchase, paying the treasury and delivering 2,000 CLXT to the buyer, and rolled back every failure case tested. Its source is verified on Etherscan as an exact match.</p>
               <p>Earlier presale contracts, <Addr a={CONTRACTS.presaleV1} /> and <Addr a={CONTRACTS.presaleLegacy} />, were retired and emptied on 6 October 2026, and the first deployment of V2 on the earlier token, <Addr a={CONTRACTS.presaleV2Retired} />, on 13 October 2026. None of them completed a purchase or holds funds. Do not send funds to them.</p>
 
               <h2 id="business">Business model</h2>
@@ -427,17 +428,19 @@ export default function Whitepaper() {
                   <tbody>
                     <tr><td>CLXT token</td><td>Live. Standard OpenZeppelin ERC-20 with a fixed supply and no owner, deployed on 13 October 2026. Source verified on Etherscan.</td></tr>
                     <tr><td>Token ownership and vesting</td><td>The token contract has no owner. 60% of supply is locked in non-cancelable vesting, on the schedules set on 6 October 2026.</td></tr>
-                    <tr><td>Presale</td><td>Live at a fixed rate in USDT. Source verified on Etherscan; funded with 20,000,000 CLXT.</td></tr>
+                    <tr><td>Presale</td><td>Closed on 13 December 2026. Source verified on Etherscan; the 20,000,000 CLXT it was funded with remain in the contract.</td></tr>
+                    <tr><td>Exchange trading</td><td>On MintMe, an independent exchange, since 14 December 2026: CLXT/USDT, CLXT/ETH and CLXT/MINTME.</td></tr>
                     <tr><td>Client portal</td><td>Live at app.crossledger.trade since 1 November 2026: applications, KYC and due diligence, sanctions screening and review for buyers, sellers, brokers, financiers, inspectors and arbitrators.</td></tr>
                     <tr><td>Deal workflow</td><td>Built: offers and counter-offers, document filing, inspection attestations, examination, disputes, company approvals and reports.</td></tr>
                     <tr><td>Platform contracts (Credit, Standby, Escrow, comfort letters)</td><td>Built. They open on Ethereum mainnet once they have been independently audited.</td></tr>
-                    <tr><td>Independent security audit</td><td>Under way. Hashlock is auditing the CLXT token and presale contracts; the platform contracts are audited before they hold third-party funds.</td></tr>
+                    <tr><td>Token and presale audit</td><td>Completed. Hashlock has confirmed to GDN that it found no issues and that no further work is needed. The report link and Etherscan&apos;s audit marking are to follow.</td></tr>
+                    <tr><td>Platform contract audit</td><td>Next. The platform contracts are audited before they hold third-party funds.</td></tr>
                   </tbody>
                 </table>
               </div>
               <div className="roadmap" style={{ marginTop: 24 }}>
-                <div className="road"><div className="phase">PHASE 1 · DONE</div><h4>Foundation</h4><ul><li>✓ Token and presale contracts verified on Etherscan</li><li>✓ 60% of supply locked in vesting</li><li>✓ Australian legal advice received</li><li>✓ Client portal live: onboarding, KYC and sanctions screening</li><li>✓ Deal workflow built: offers, documents, inspection, examination and disputes</li></ul></div>
-                <div className="road active"><div className="phase">PHASE 2 · NOW</div><h4>First trades</h4><ul><li>Token and presale audit by Hashlock (under way)</li><li>Platform contract audit, then deployment on Ethereum</li><li>Comfort letters and trade instruments open</li><li>Pilot trades on GDN&apos;s desk</li></ul></div>
+                <div className="road"><div className="phase">PHASE 1 · DONE</div><h4>Foundation</h4><ul><li>✓ Token and presale contracts verified on Etherscan</li><li>✓ 60% of supply locked in vesting</li><li>✓ Australian legal advice received</li><li>✓ Client portal live: onboarding, KYC and sanctions screening</li><li>✓ Deal workflow built: offers, documents, inspection, examination and disputes</li><li>✓ Token and presale audit completed by Hashlock</li><li>✓ CLXT trading on MintMe</li></ul></div>
+                <div className="road active"><div className="phase">PHASE 2 · NOW</div><h4>First trades</h4><ul><li>Platform contract audit, then deployment on Ethereum</li><li>Comfort letters and trade instruments open</li><li>Pilot trades on GDN&apos;s desk</li></ul></div>
                 <div className="road"><div className="phase">PHASE 3</div><h4>Open corridors</h4><ul><li>Third-party traders onboarded</li><li>Verifier bonding in CLXT</li></ul></div>
                 <div className="road"><div className="phase">PHASE 4</div><h4>Network</h4><ul><li>Bonded arbitration panel</li><li>Enterprise integrations</li><li>Governance for fee schedules</li><li>Additional corridors</li></ul></div>
               </div>
@@ -453,24 +456,24 @@ export default function Whitepaper() {
               <h2 id="regulatory">Regulatory position and restrictions</h2>
               <p>CrossLedger is a product of GDN Enterprise Pty Ltd (ACN {SITE.acn}), an Australian proprietary company registered with ASIC. GDN does not hold an Australian Financial Services Licence and is not an authorised representative of a licence holder.</p>
               <p>Australia is reforming the regulation of digital assets and digital asset platforms. GDN obtained Australian legal advice on CLXT and the presale and, on that advice, opened the presale to Australian residents on 6 October 2026. GDN still does not hold an Australian Financial Services Licence, and the classification of digital assets in Australia may change as the reforms proceed.</p>
-              <p>CLXT is not offered to residents of Canada, the People&apos;s Republic of China, North Korea, Iran, Syria, Cuba, or any jurisdiction subject to comprehensive sanctions or where the offer would require a licence or registration GDN does not hold. The purchase interface is disabled for visitors whose IP address resolves to a restricted jurisdiction. That screen is not proof of residence, and each participant remains responsible for confirming eligibility under their own law. At present no identity verification is applied beyond that IP-based screen. GDN intends to introduce identity verification through a regulated provider and will publish the provider and thresholds before it applies.</p>
+              <p>CLXT is not offered to residents of Canada, the People&apos;s Republic of China, North Korea, Iran, Syria, Cuba, or any jurisdiction subject to comprehensive sanctions or where the offer would require a licence or registration GDN does not hold. CLXT is bought on MintMe, which applies its own terms and restrictions as well, and each participant remains responsible for confirming eligibility under their own law. At present no identity verification is applied beyond that IP-based screen. GDN intends to introduce identity verification through a regulated provider and will publish the provider and thresholds before it applies.</p>
 
               <h2 id="risks">Risk factors</h2>
               <ul>
                 <li><strong>Total loss.</strong> CLXT may become worthless. Commit only what you can afford to lose entirely.</li>
                 <li><strong>Development risk.</strong> The platform described here may never be completed, or may work differently.</li>
-                <li><strong>Smart-contract risk.</strong> Contracts can contain defects that are not found before they matter. Earlier contracts were replaced with standard, verified code, and the independent audit is under way but not yet complete.</li>
+                <li><strong>Smart-contract risk.</strong> Contracts can contain defects that are not found before they matter. Earlier contracts were replaced with standard, verified code, and the token and presale contracts have been audited, but an audit does not remove this risk. The platform contracts have not been audited yet.</li>
                 <li><strong>Wrong-contract risk.</strong> The retired original CLXT contract still exists on-chain and can still be transferred. Only <Addr a={CONTRACTS.clxt} kind="token" /> is CLXT.</li>
-                <li><strong>Concentration and control.</strong> 60% of supply is locked in vesting, but the owner address holds 38% unlocked, and locked tokens return to the owner address over time. The presale owner can change presale terms.</li>
+                <li><strong>Concentration and control.</strong> 60% of supply is locked in vesting, but the owner address holds about 36% unlocked, and locked tokens return to the owner address over time. The presale owner can change presale terms.</li>
                 <li><strong>Regulatory risk.</strong> Laws may change or be applied in ways that restrict CLXT, the presale or the platform, including in Australia.</li>
-                <li><strong>Liquidity risk.</strong> There may be no market in which to sell CLXT. No exchange listing is guaranteed.</li>
+                <li><strong>Liquidity risk.</strong> CLXT trades on a single exchange, in a new and thin market. You may be unable to sell at the price you want, or at all, and no listing is guaranteed to continue.</li>
                 <li><strong>Adoption risk.</strong> Traders, inspectors and financiers may not use the platform.</li>
                 <li><strong>Key and wallet risk.</strong> Lost keys and mistaken transfers cannot be reversed.</li>
               </ul>
 
               <h2 id="conclusion">Conclusion</h2>
               <p>Physical commodity trade does not need a new kind of money. It needs a shared, neutral record of which documents exist and who relied on them, and a way to commit payment that releases on proof rather than on paper arriving. Those are narrow, achievable goals, and public blockchains are now mature enough to meet them without asking an industry to join a consortium first.</p>
-              <p>CrossLedger has moved from paper to execution: the client portal is live, the deal workflow is built and the independent audit of the token and presale contracts is under way. This paper tries to be precise about what is deployed and what is still a plan. The test of the project is simple and public: when real cargoes settle through CrossLedger&apos;s contracts, the design is working.</p>
+              <p>CrossLedger has moved from paper to execution: the client portal is live, the deal workflow is built and the audit of the token and presale contracts is complete. This paper tries to be precise about what is deployed and what is still a plan. The test of the project is simple and public: when real cargoes settle through CrossLedger&apos;s contracts, the design is working.</p>
 
               <hr />
               <h2 id="notes">Notes and references</h2>

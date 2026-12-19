@@ -1,65 +1,21 @@
 import Link from "next/link";
-import { useState, useEffect, useMemo, useRef } from "react";
-import { useAppKit, useAppKitAccount, useAppKitNetwork } from "@reown/appkit/react";
-import { mainnet } from "@reown/appkit/networks";
-import { useConnection, useReadContracts, useReadContract, useWriteContract, useWaitForTransactionReceipt, usePublicClient } from "wagmi";
-import { parseUnits, formatUnits, parseAbi, parseEventLogs } from "viem";
+import { useState } from "react";
 import Layout from "../components/Layout";
 import Seo from "../components/Seo";
 import HeroArt from "../components/HeroArt";
 import AddTokenButton from "../components/AddTokenButton";
-import { CONTRACTS, SITE, RESTRICTED_JURISDICTIONS, shortAddr } from "../lib/site";
-import { trackEvent, trackOnce } from "../lib/analytics";
+import { CONTRACTS, SITE, shortAddr } from "../lib/site";
+import { trackEvent } from "../lib/analytics";
 
-/* ==========================================================
-   PRESALE CONFIGURATION
-   The checkout is enabled only when NEXT_PUBLIC_PRESALE_V2_ADDRESS is set,
-   i.e. after CLXPresaleV2 is deployed, funded and has passed a live test
-   purchase. V1 (0xABCA…8B35) reverts on every purchase because it declares
-   USDT's transferFrom as returning bool; it is used for reads only.
-   ========================================================= */
-const IS_V2 = Boolean(CONTRACTS.presaleV2);
-const PRESALE_ADDRESS = CONTRACTS.presale;
-const CHECKOUT_UNAVAILABLE = !IS_V2;
 const FORMSPREE_ENDPOINT = "https://formspree.io/f/mlgpnvbk";
-const NETWORK_NOT_SWITCHED = "The network was not switched. Switch your wallet to Ethereum and try again.";
-const PRESALE_CLOSES_AT = Date.parse("2026-12-13T12:00:00Z");
-
-// These must go through viem's parseAbi(). Human-readable strings passed straight
-// to wagmi make viem evaluate `'name' in "function ..."`, which throws and
-// silently fails every read and write.
-const PRESALE_READ_ABI = parseAbi([
-  "function clxtPerUsdt() view returns (uint256)",
-  "function presaleActive() view returns (bool)",
-  "function minPurchase() view returns (uint256)",
-  "function clxtAvailable() view returns (uint256)",
-]);
-const PRESALE_V2_ABI = parseAbi([
-  "function buyWithUSDT(uint256 usdtAmount, uint256 minClxtOut)",
-]);
-const PRESALE_EVENTS_ABI = parseAbi([
-  "event TokensPurchased(address indexed buyer, uint256 usdtSpent, uint256 clxtReceived)",
-]);
-const ERC20_ABI = parseAbi([
-  "function balanceOf(address account) external view returns (uint256)",
-  "function allowance(address owner, address spender) external view returns (uint256)",
-  "function approve(address spender, uint256 amount) external returns (bool)",
-]);
 
 const ALLOCATION = [
   { title: "Ecosystem and trade incentives", pct: 35, color: "#3355ff", desc: "Rebates for early trades, corridor onboarding and verifier incentives. Locked until April 2027, then vests to October 2029." },
   { title: "Treasury and compliance", pct: 20, color: "#7b5cff", desc: "Licensing, audits, legal work and operating reserve." },
   { title: "Founders and team", pct: 15, color: "#14b8a6", desc: "Locked until October 2027, then vests to October 2029." },
-  { title: "Strategic investors", pct: 15, color: "#f59e0b", desc: "Seed partners and the staged public presale." },
+  { title: "Strategic investors", pct: 15, color: "#f59e0b", desc: "Seed partners and the public presale, which closed on 13 December 2026." },
   { title: "Exchange and liquidity", pct: 10, color: "#ec4899", desc: "Liquidity at listing. Timelocked until October 2027." },
   { title: "Operations and partnerships", pct: 5, color: "#64748b", desc: "Integrations and commercial partnerships." },
-];
-
-const STAGES = [
-  { name: "Stage 1", price: "US$0.10", rate: 10, cap: "5,000,000" },
-  { name: "Stage 2", price: "US$0.20", rate: 5, cap: "5,000,000" },
-  { name: "Stage 3", price: "US$0.25", rate: 4, cap: "4,000,000" },
-  { name: "Stage 4", price: "US$0.50", rate: 2, cap: "3,000,000" },
 ];
 
 const Icon = {
@@ -74,323 +30,8 @@ const Icon = {
 };
 
 export default function HomePage() {
-  /* ====== APPKIT + WAGMI ====== */
-  const { open } = useAppKit();
-  const { address, isConnected } = useAppKitAccount();
-  // The wallet's network comes from the wallet connection, not useChainId():
-  // wagmi's chain state ignores networks this site does not configure, so with
-  // the wallet on Base useChainId() still reports mainnet.
-  const { chainId, connector } = useConnection();
-  const { switchNetwork } = useAppKitNetwork();
-  const publicClient = usePublicClient({ chainId: mainnet.id });
-  // Only a network the wallet reports counts as wrong. isConnected comes from
-  // AppKit and chainId from wagmi, so until wagmi has the connection an unknown
-  // network is treated as Ethereum, as before, rather than flash "wrong network".
-  const chainOk = chainId === undefined || chainId === mainnet.id;
-
-  /* ====== CONTRACT READS ======
-     No fallbacks: if the rate or status read fails, the widget shows "—" and
-     stays disabled rather than quoting an assumed price. */
-  const { data: presaleReads, isPending: presaleReadPending } = useReadContracts({
-    contracts: [
-      { address: PRESALE_ADDRESS, abi: PRESALE_READ_ABI, functionName: "clxtPerUsdt", chainId: mainnet.id },
-      { address: PRESALE_ADDRESS, abi: PRESALE_READ_ABI, functionName: "presaleActive", chainId: mainnet.id },
-      { address: PRESALE_ADDRESS, abi: PRESALE_READ_ABI, functionName: "minPurchase", chainId: mainnet.id },
-      { address: PRESALE_ADDRESS, abi: PRESALE_READ_ABI, functionName: "clxtAvailable", chainId: mainnet.id },
-    ],
-    query: { refetchInterval: 30_000 },
-  });
-  const rate = presaleReads?.[0]?.status === "success" && presaleReads[0].result > 0n ? presaleReads[0].result : null;
-  const presaleActive = presaleReads?.[1]?.status === "success" && presaleReads[1].result === true;
-  // Minimum and remaining inventory come from the contract, not constants, so
-  // the checkout always enforces what the chain enforces.
-  const minPurchaseWei = presaleReads?.[2]?.status === "success" ? presaleReads[2].result : null;
-  const availableClxtWei = presaleReads?.[3]?.status === "success" ? presaleReads[3].result : null;
-  const contractReadsOk = rate !== null && minPurchaseWei !== null && availableClxtWei !== null;
-  // The site stops offering the presale at the announced close, even if the owner
-  // transaction that closes the contract confirms a little later.
-  const [pastClose, setPastClose] = useState(false);
-  const saleOpen = IS_V2 && presaleActive && contractReadsOk && !pastClose;
-  const presaleStatusKnown = presaleReads?.[1]?.status === "success";
-  const saleStatusText = pastClose ? "Presale closed"
-    : presaleReadPending ? "Checking presale status…"
-    : !presaleStatusKnown || (presaleActive && !contractReadsOk) ? "Presale status unavailable"
-    : "Presale paused";
-
-  const { data: usdtBalance, refetch: refetchBalance } = useReadContract({
-    address: CONTRACTS.usdt, abi: ERC20_ABI, functionName: "balanceOf", chainId: mainnet.id,
-    args: address ? [address] : undefined,
-    query: { enabled: !!address && chainOk },
-  });
-  const { data: usdtAllowance, refetch: refetchAllowance } = useReadContract({
-    address: CONTRACTS.usdt, abi: ERC20_ABI, functionName: "allowance", chainId: mainnet.id,
-    args: address ? [address, PRESALE_ADDRESS] : undefined,
-    query: { enabled: !!address && chainOk },
-  });
-
-  /* ====== CONTRACT WRITES ======
-     All writes and receipt tracking are pinned to mainnet. A mined receipt is
-     not proof of success: viem returns reverted receipts without throwing, so
-     every receipt's status is checked before reporting anything. */
-  const { writeContractAsync: writeApprove, data: approveTxHash, isPending: approving } = useWriteContract();
-  const { data: approveReceipt, isLoading: approveConfirming, isError: approveWaitFailed } = useWaitForTransactionReceipt({ hash: approveTxHash, chainId: mainnet.id });
-  const { writeContractAsync: writeBuy, data: buyTxHash, isPending: buying } = useWriteContract();
-  // The wallet that sent the purchase. The connected account can change while
-  // a transaction confirms, so the receipt is matched against this, not the
-  // wallet connected at confirmation time.
-  const buyerRef = useRef(null);
-  const { data: buyReceipt, isLoading: buyConfirming, isError: buyWaitFailed } = useWaitForTransactionReceipt({ hash: buyTxHash, chainId: mainnet.id });
-  const [resetting, setResetting] = useState(false);
-  // Set once a purchase is confirmed on-chain, to offer adding CLXT to the wallet.
-  const [purchased, setPurchased] = useState(false);
-
-  /* ====== UI STATE ====== */
-  const [usdtAmount, setUsdtAmount] = useState("");
-  const [tosChecked, setTosChecked] = useState(false);
-  // Status is plain text plus an optional transaction link. Never HTML: wallet
-  // and RPC error strings are rendered as text, not markup.
-  const [statusMsg, setStatusMsg] = useState(null);
   const [contactStatus, setContactStatus] = useState(null);
   const [contactSending, setContactSending] = useState(false);
-  const setMsg = (kind, text, txHash) => setStatusMsg(text ? { kind, text, txHash } : null);
-  // A "not switched" notice is stale once the wallet is on Ethereum, however it got there.
-  useEffect(() => {
-    if (chainOk) setStatusMsg((m) => (m?.text === NETWORK_NOT_SWITCHED ? null : m));
-  }, [chainOk]);
-
-  /* ====== JURISDICTION SCREEN ======
-     middleware.js stamps the visitor's IP country into a readable cookie on
-     every homepage load. That cookie can be missing even though the visitor
-     loaded the page: a returning visitor whose one-hour cookie has expired
-     revalidates the cached page, the host answers 304 with no Set-Cookie, and
-     the widget used to stay on "Region not confirmed". So when the cookie is
-     missing, the widget asks /api/geo, which middleware.js answers from the
-     same IP country header and which also re-sets the cookie.
-     Fail CLOSED: until a country is known, or if the lookup fails or times
-     out, the purchase interface stays disabled, as it does for a restricted
-     country. */
-  const [geoCountry, setGeoCountry] = useState(null);
-  useEffect(() => {
-    const m = document.cookie.match(/(?:^|;\s*)clxt_geo=([A-Za-z]{2})/);
-    if (m) { setGeoCountry(m[1].toUpperCase()); return; }
-    let done = false;
-    const ctrl = new AbortController();
-    const finish = (code) => { if (!done) { done = true; setGeoCountry(code); } };
-    const timer = setTimeout(() => { ctrl.abort(); finish("UNKNOWN"); }, 8000);
-    fetch("/api/geo", { cache: "no-store", credentials: "same-origin", signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => finish(typeof d?.country === "string" && /^[A-Za-z]{2}$/.test(d.country) ? d.country.toUpperCase() : "UNKNOWN"))
-      .catch(() => finish("UNKNOWN"))
-      .finally(() => clearTimeout(timer));
-    // Unmounting mid-lookup: stop the request and drop its answer.
-    return () => { done = true; clearTimeout(timer); ctrl.abort(); };
-  }, []);
-  // "XX" is what the middleware writes when the host supplies no country: unknown, so blocked.
-  const geoUnknown = geoCountry === null || geoCountry === "UNKNOWN" || geoCountry === "XX";
-  const geoBlocked = geoUnknown || RESTRICTED_JURISDICTIONS.includes(geoCountry);
-
-  /* ====== RECEIPT HANDLING ====== */
-  useEffect(() => {
-    if (!approveReceipt) return;
-    if (approveReceipt.status === "success") {
-      setMsg("info", "USDT approved. You can now buy CLXT.", approveReceipt.transactionHash);
-    } else {
-      setMsg("error", "The approval transaction failed on-chain. No allowance was set.", approveReceipt.transactionHash);
-      trackEvent("presale_tx_failed", { step: "approve", reason: "reverted" });
-    }
-    refetchAllowance(); refetchBalance();
-  }, [approveReceipt]); // eslint-disable-line
-
-  useEffect(() => {
-    if (!approveWaitFailed) return;
-    setMsg("error", "Could not confirm the approval. Check your wallet's activity before trying again.", approveTxHash);
-    trackEvent("presale_tx_failed", { step: "approve", reason: "unconfirmed" });
-  }, [approveWaitFailed]); // eslint-disable-line
-
-  useEffect(() => {
-    if (!buyReceipt) return;
-    // Report only what the chain says: the TokensPurchased event emitted by
-    // the presale contract for this buyer. A cancelled or replaced transaction
-    // has no such event and is not reported as a purchase.
-    let purchase = null;
-    let unmatched = false;
-    if (buyReceipt.status === "success") {
-      try {
-        // The wallet captured when Buy was clicked; tx.from only if that is missing.
-        const sender = [buyerRef.current || buyReceipt.from].filter(Boolean).map((a) => a.toLowerCase());
-        const events = parseEventLogs({ abi: PRESALE_EVENTS_ABI, logs: buyReceipt.logs, eventName: "TokensPurchased" })
-          .filter((ev) => ev.address.toLowerCase() === PRESALE_ADDRESS.toLowerCase());
-        // Only a purchase credited to the wallet that sent it counts. A bundled
-        // smart-wallet transaction can carry other people's purchases too.
-        purchase = events.find((ev) => sender.includes(ev.args.buyer.toLowerCase())) || null;
-        if (!purchase && events.length) unmatched = true;
-      } catch { /* no matching event */ }
-    }
-    if (purchase) {
-      const n = Number(formatUnits(purchase.args.clxtReceived, 18)).toLocaleString("en-US", { maximumFractionDigits: 2 });
-      const to = purchase.args.buyer.toLowerCase() === (address || "").toLowerCase() ? "your wallet" : shortAddr(purchase.args.buyer);
-      setMsg("info", `Purchase confirmed: ${n} CLXT sent to ${to}.`, buyReceipt.transactionHash);
-      setPurchased(true);
-      setUsdtAmount("");
-      // USDT spent, reported as USD so GA4 and Google Ads can total it.
-      trackEvent("presale_purchase", { value: Number(formatUnits(purchase.args.usdtSpent, 6)), currency: "USD" });
-    } else if (unmatched) {
-      setMsg("error", "The transaction confirmed, but the purchase it records is not credited to the wallet that sent it. Check the transaction before trying again.", buyReceipt.transactionHash);
-      trackEvent("presale_tx_failed", { step: "buy", reason: "error" });
-    } else if (buyReceipt.status === "reverted") {
-      setMsg("error", "The purchase failed on-chain, so no CLXT was delivered and no USDT was taken. Only the network fee was spent.", buyReceipt.transactionHash);
-      trackEvent("presale_tx_failed", { step: "buy", reason: "reverted" });
-    } else {
-      setMsg("error", "The transaction confirmed, but the presale contract did not record a purchase in it. Check the transaction before trying again.", buyReceipt.transactionHash);
-      trackEvent("presale_tx_failed", { step: "buy", reason: "error" });
-    }
-    buyerRef.current = null;
-    refetchBalance(); refetchAllowance();
-  }, [buyReceipt]); // eslint-disable-line
-
-  useEffect(() => {
-    if (!buyWaitFailed) return;
-    setMsg("error", "Could not confirm the purchase transaction. Check your wallet's activity before trying again.", buyTxHash);
-    trackEvent("presale_tx_failed", { step: "buy", reason: "unconfirmed" });
-  }, [buyWaitFailed]); // eslint-disable-line
-
-  /* ====== DERIVED ====== */
-  const displayPrice = rate ? "US$" + (1 / Number(rate)).toFixed(2) : "—";
-  // Strict decimal with at most 6 places (USDT precision). Rejects "2e2",
-  // negatives and anything parseUnits would choke on.
-  const amountWei = useMemo(() => {
-    const t = usdtAmount.trim();
-    if (!/^\d{1,12}(\.\d{1,6})?$/.test(t)) return 0n;
-    try { return parseUnits(t, 6); } catch { return 0n; }
-  }, [usdtAmount]);
-  const amountValid = minPurchaseWei !== null && amountWei > 0n && amountWei >= minPurchaseWei;
-  // Exact CLXT the buyer expects at the rate shown, passed as the V2 slippage
-  // guard: a rate change before mining makes the purchase revert instead of
-  // filling at a worse rate.
-  const expectedClxtWei = rate && amountValid ? amountWei * rate * 10n ** 12n : 0n;
-  const estimatedClxt = rate && amountWei > 0n
-    ? Number(formatUnits(amountWei * rate * 10n ** 12n, 18)).toLocaleString("en-US", { maximumFractionDigits: 0 }) + " CLXT"
-    : "—";
-  const hasInventory = availableClxtWei !== null && expectedClxtWei > 0n && expectedClxtWei <= availableClxtWei;
-  // True when not even a minimum-sized purchase can be filled.
-  const soldOut = rate !== null && minPurchaseWei !== null && availableClxtWei !== null && minPurchaseWei * rate * 10n ** 12n > availableClxtWei;
-  const hasBalance = amountValid && usdtBalance !== undefined && usdtBalance >= amountWei;
-  const hasAllowance = amountValid && usdtAllowance !== undefined && usdtAllowance >= amountWei;
-  const pending = approving || approveConfirming || buying || buyConfirming || resetting;
-
-  // Minimums are shown to full USDT precision so a buyer never sees a rounded-down figure.
-  const fmtUsdtExact = (n) => (n === undefined || n === null ? "—" :
-    Number(formatUnits(n, 6)).toLocaleString("en-US", { maximumFractionDigits: 6 }) + " USDT");
-  const fmtUsdt = (n) => (n === undefined || n === null ? "—" :
-    Number(formatUnits(n, 6)).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " USDT");
-
-  /* ====== FUNNEL TRACKING ======
-     Steps in order: presale_view, presale_connect_click, presale_wallet_connected,
-     presale_amount_entered, presale_terms_accepted, presale_approve_click,
-     presale_usdt_approved, presale_buy_click, presale_purchase. Clicks and
-     transaction results are sent from the handlers; the states below are sent
-     once per page load. See lib/analytics.js. */
-  const presaleRef = useRef(null);
-  useEffect(() => {
-    const el = presaleRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) { trackOnce("presale_view"); io.disconnect(); }
-    }, { threshold: 0.25 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  useEffect(() => { if (isConnected) trackOnce("presale_wallet_connected"); }, [isConnected]);
-  useEffect(() => { if (amountValid) trackOnce("presale_amount_entered"); }, [amountValid]);
-  useEffect(() => { if (tosChecked) trackOnce("presale_terms_accepted"); }, [tosChecked]);
-  useEffect(() => { if (hasAllowance) trackOnce("presale_usdt_approved"); }, [hasAllowance]);
-
-  // Everything that stops a visitor from buying, each sent once per page load
-  // as presale_blocked with its reason. The conditions mirror the button state
-  // below and the status text above.
-  const blockedReasons = Object.entries({
-    checkout_off: CHECKOUT_UNAVAILABLE,
-    region_unknown: geoCountry !== null && geoUnknown,
-    region_restricted: geoCountry !== null && !geoUnknown && geoBlocked,
-    sale_unavailable: !presaleReadPending && (!presaleStatusKnown || (presaleActive && !contractReadsOk)),
-    sale_paused: !presaleReadPending && presaleStatusKnown && !presaleActive,
-    sold_out: soldOut,
-    wrong_network: isConnected && !chainOk,
-    not_enough_usdt: isConnected && chainOk && usdtBalance !== undefined && minPurchaseWei !== null && usdtBalance < minPurchaseWei,
-  }).filter(([, on]) => on).map(([reason]) => reason).join(",");
-  useEffect(() => {
-    blockedReasons.split(",").filter(Boolean).forEach((reason) => trackOnce("presale_blocked", { reason }));
-  }, [blockedReasons]);
-
-  /* ====== ACTIONS ====== */
-  // Through AppKit, not wagmi's switchChain: AppKit opens its own "Switch
-  // Network" sheet for unsupported networks, and a switch it did not make
-  // can leave that sheet stuck open. AppKit swallows wallet errors here, so
-  // the outcome is read back from the wallet.
-  async function switchToMainnet() {
-    try {
-      await switchNetwork(mainnet);
-      if (connector && (await connector.getChainId()) !== mainnet.id) {
-        setMsg("error", NETWORK_NOT_SWITCHED);
-      }
-    } catch (e) { setMsg("error", "Could not switch network: " + (e.shortMessage || e.message)); }
-  }
-
-  const friendly = (e, fallback) => {
-    const m = e?.shortMessage || e?.message || fallback;
-    return e?.code === 4001 || e?.code === "ACTION_REJECTED" || /rejected|denied/i.test(m) ? null : m;
-  };
-
-  async function handleApproveUSDT() {
-    if (Date.now() >= PRESALE_CLOSES_AT) { setPastClose(true); return; }
-    if (!saleOpen || geoBlocked || !chainOk || !amountValid || !hasInventory || !hasBalance || pending) return;
-    const amount = amountWei;
-    trackEvent("presale_approve_click");
-    try {
-      // USDT rejects approve() from one non-zero allowance to another. Reset to
-      // zero first, or the approval reverts for anyone with a leftover allowance.
-      if ((usdtAllowance ?? 0n) > 0n) {
-        setResetting(true);
-        setMsg("info", "Your wallet has an existing USDT allowance. Confirm resetting it to zero first.");
-        const resetHash = await writeApprove({ chainId: mainnet.id, address: CONTRACTS.usdt, abi: ERC20_ABI, functionName: "approve", args: [PRESALE_ADDRESS, 0n] });
-        const r = await publicClient.waitForTransactionReceipt({ hash: resetHash });
-        setResetting(false);
-        if (r.status !== "success") { setMsg("error", "Resetting the allowance failed on-chain.", resetHash); return; }
-      }
-      setMsg("info", "Confirm the USDT approval in your wallet.");
-      const hash = await writeApprove({ chainId: mainnet.id, address: CONTRACTS.usdt, abi: ERC20_ABI, functionName: "approve", args: [PRESALE_ADDRESS, amount] });
-      setMsg("info", "Approval submitted. Waiting for confirmation.", hash);
-    } catch (e) {
-      setResetting(false);
-      const m = friendly(e, "Unknown error");
-      setMsg("error", m ? `Approval failed: ${m}` : "Approval cancelled.");
-      trackEvent("presale_tx_failed", { step: "approve", reason: m ? "error" : "rejected" });
-    }
-  }
-
-  async function handleBuy() {
-    if (Date.now() >= PRESALE_CLOSES_AT) { setPastClose(true); return; }
-    if (!saleOpen || geoBlocked || !chainOk || !amountValid || !hasInventory || !hasBalance || !hasAllowance || pending || expectedClxtWei === 0n) return;
-    setMsg("info", "Confirm the purchase in your wallet.");
-    trackEvent("presale_buy_click");
-    buyerRef.current = address;
-    try {
-      const hash = await writeBuy({ chainId: mainnet.id, address: PRESALE_ADDRESS, abi: PRESALE_V2_ABI, functionName: "buyWithUSDT", args: [amountWei, expectedClxtWei] });
-      setMsg("info", "Purchase submitted. Waiting for confirmation.", hash);
-    } catch (e) {
-      let m = friendly(e, "Unknown error");
-      trackEvent("presale_tx_failed", { step: "buy", reason: m === null ? "rejected" : "error" });
-      if (m === null) m = "Purchase cancelled.";
-      else if (m.includes("Presale not active")) m = "The presale is paused.";
-      else if (m.includes("Insufficient CLXT")) m = "The presale contract does not hold enough CLXT for this purchase.";
-      else if (m.includes("Rate changed")) m = "The sale rate changed before your transaction. Refresh and try again.";
-      else if (m.includes("Below minimum")) m = `The minimum purchase is ${fmtUsdtExact(minPurchaseWei)}.`;
-      else if (m.includes("USDT transfer failed")) m = "USDT transfer failed. Check your USDT balance and approval.";
-      else m = `Purchase failed: ${m}`;
-      buyerRef.current = null;
-      setMsg("error", m);
-    }
-  }
 
   async function handleContactSubmit(e) {
     e.preventDefault();
@@ -415,49 +56,6 @@ export default function HomePage() {
     }
   }
 
-  /* ====== BUTTON STATE ======
-     Recomputed on every render (no memo), so the handlers always see the
-     current amount, rate and allowance. */
-  let btn;
-  if (pastClose) btn = { left: "Presale closed", leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
-  else if (CHECKOUT_UNAVAILABLE) btn = { left: "Approve USDT", leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
-  else if (geoBlocked) btn = { left: geoCountry === null ? "Checking region…" : geoUnknown ? "Region not confirmed" : "Not available in your region", leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
-  else if (!isConnected) btn = { left: "Connect wallet", leftAction: () => { trackEvent("presale_connect_click"); open(); }, right: "Buy CLXT", rightDisabled: true };
-  else if (!chainOk) btn = { left: "Switch to Ethereum", leftAction: switchToMainnet, right: "Buy CLXT", rightDisabled: true };
-  else if (!saleOpen) btn = { left: saleStatusText, leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
-  else if (!tosChecked || !amountValid || !hasInventory || !hasBalance) btn = { left: "Approve USDT", leftDisabled: true, right: "Buy CLXT", rightDisabled: true };
-  else if (!hasAllowance) btn = {
-    left: resetting ? "Resetting allowance…" : approving ? "Awaiting wallet…" : approveConfirming ? "Approving…" : "Approve USDT",
-    leftAction: handleApproveUSDT, leftDisabled: pending, right: "Buy CLXT", rightDisabled: true,
-  };
-  else btn = {
-    left: "✓ USDT approved", leftDisabled: true,
-    right: buying ? "Awaiting wallet…" : buyConfirming ? "Buying…" : "Buy CLXT",
-    rightAction: handleBuy, rightDisabled: pending,
-  };
-
-  const walletStatus = !isConnected ? ["Not connected", "muted"] : !chainOk ? [`${shortAddr(address)} · wrong network`, "warn"] : [shortAddr(address), "success"];
-
-  // Quick amounts: the contract minimum first, then larger round figures.
-  const quickAmounts = [50, 100, 200, 500, 1000, 2500]
-    .filter((amt) => minPurchaseWei === null || BigInt(amt) * 10n ** 6n >= minPurchaseWei)
-    .slice(0, 4);
-
-  // Announced close of the presale: extended on 15 November 2026 from 15 to 22 November, then on 27 November 2026 to 13 December (@CrossLedgerCLX).
-  // Computed after mount so the static HTML never carries a stale countdown.
-  const [closeText, setCloseText] = useState(null);
-  useEffect(() => {
-    const tick = () => {
-      const ms = PRESALE_CLOSES_AT - Date.now();
-      if (ms <= 0) { setCloseText(null); setPastClose(true); return; }
-      const d = Math.floor(ms / 86_400_000), h = Math.floor((ms / 3_600_000) % 24), m = Math.floor((ms / 60_000) % 60);
-      setCloseText(d > 0 ? `${d}d ${h}h left` : `${h}h ${m}m left`);
-    };
-    tick();
-    const t = setInterval(tick, 30_000);
-    return () => clearInterval(t);
-  }, []);
-
   return (
     <Layout>
       <Seo
@@ -471,7 +69,7 @@ export default function HomePage() {
       <section className="hero">
         <div className="container hero-grid">
           <div>
-            <a href={SITE.portal} className="pill" style={{ textDecoration: "none" }}><span className="dot" style={{ background: "var(--primary)" }} />Client portal live · independent audit under way</a>
+            <a href={SITE.portal} className="pill" style={{ textDecoration: "none" }}><span className="dot" style={{ background: "var(--primary)" }} />Client portal live · CLXT token audit completed</a>
             <h1 className="display">Commodity trade, settled on proof.</h1>
             <p className="lede">CrossLedger is settlement software for physical commodity trade. A smart contract created for each trade holds the buyer&apos;s stablecoins, the documents and inspection are examined on the platform, and the seller is paid only once they comply. Built by GDN Group, a commodity trading house, for the trades it does every day, and now onboarding the companies that will use it.</p>
             <div className="hero-actions">
@@ -480,8 +78,7 @@ export default function HomePage() {
               <Link href="/how-it-works" className="btn btn-ghost btn-lg">How it works →</Link>
             </div>
             <p className="small muted" style={{ marginTop: 20 }}>
-              CLXT presale: {pastClose ? "closed on 13 December 2026." : saleOpen ? <>open at {displayPrice} per CLXT{closeText ? <>, closing Sunday 13 December, 12:00 UTC ({closeText})</> : null}.</> : <>{CHECKOUT_UNAVAILABLE ? "purchases paused while the presale contract is replaced." : saleStatusText}</>}{" "}
-              {pastClose ? <Link href="/token#buy"><strong>How to buy CLXT →</strong></Link> : <a href="#presale"><strong>Buy CLXT →</strong></a>} · <a href="#security">Security status</a>
+              CLXT trades on MintMe. <a href="#buy"><strong>How to buy CLXT →</strong></a> · <a href="#security">Security status</a>
             </p>
           </div>
           <div className="hero-art"><HeroArt /></div>
@@ -514,11 +111,11 @@ export default function HomePage() {
           </div>
           <div className="card">
             <span className="tag">CLXT holders and followers</span>
-            <h2 className="h-card">Token, presale and security status</h2>
-            <p>On-chain facts, the planned allocation, the vesting locks and the live presale, each linked to the chain so you can check it yourself.</p>
+            <h2 className="h-card">Token, market and security status</h2>
+            <p>On-chain facts, the planned allocation, the vesting locks and where CLXT trades, each linked to its source so you can check it yourself.</p>
             <div className="hero-actions" style={{ marginTop: 18 }}>
               <a href="#token" className="btn btn-outline">CLXT token</a>
-              <a href="#presale" className="btn btn-outline">Presale status</a>
+              <a href="#buy" className="btn btn-outline">Where to buy</a>
               <a href="#security" className="btn btn-ghost">Security →</a>
             </div>
           </div>
@@ -656,89 +253,49 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── Presale ── */}
-      <section className="section section-soft">
-        <div className="container presale">
-          <div>
-            <span className="eyebrow">Presale</span>
-            <h2 className="h-section">{CHECKOUT_UNAVAILABLE ? "Purchases are paused while the contract is replaced." : "Buy CLXT with USDT on Ethereum."}</h2>
-            {CHECKOUT_UNAVAILABLE ? (
-              <>
-                <p className="lede" style={{ marginTop: 16 }}>The first presale contract cannot complete a purchase: it expects USDT to return a value that mainnet USDT never returns, so every purchase reverts. No buyer funds were taken. A corrected contract has been written and tested against a copy of mainnet and goes live only after deployment and a live test purchase.</p>
-                <div className="notice warn" style={{ marginTop: 24 }}>
-                  {Icon.warn}
-                  <div><p><strong>Do not send USDT or ETH directly to any contract address.</strong> Purchases will reopen here, and the new contract address will be announced on this site and on <a href="https://x.com/CrossLedgerCLX" target="_blank" rel="noopener">@CrossLedgerCLX</a>.</p></div>
-                </div>
-              </>
-            ) : (
-              <div className="steps">
-                <div className="step"><div className="n">01</div><h4>Connect wallet</h4><p>MetaMask, WalletConnect, Coinbase Wallet and others, on desktop or mobile.</p></div>
-                <div className="step"><div className="n">02</div><h4>Approve USDT</h4><p>Authorise the presale contract to spend the amount you enter.</p></div>
-                <div className="step"><div className="n">03</div><h4>Buy</h4><p>Calls <code className="mono">buyWithUSDT</code> on the verified contract.</p></div>
-                <div className="step"><div className="n">04</div><h4>Receive CLXT</h4><p>Tokens arrive in your wallet in the same transaction.</p></div>
+      {/* ── Buy CLXT ──
+          The presale closed on 13 December 2026 and its checkout was removed from
+          this page on 20 December 2026. The "presale" anchor stays, because older
+          posts and the whitepaper link to it. */}
+      <section id="buy" className="section section-soft">
+        <div className="container" id="presale">
+          <div className="section-head">
+            <span className="eyebrow">Buy CLXT</span>
+            <h2 className="h-section">Buy CLXT on MintMe.</h2>
+            <p className="lede">CLXT trades on MintMe, an independent exchange, against USDT, ETH and MINTME. GDN&apos;s own sell orders are on the CLXT/USDT and CLXT/ETH markets. The presale closed on 13 December 2026, so CLXT is no longer sold on this site.</p>
+          </div>
+          <div className="grid grid-2">
+            <div className="card">
+              <span className="tag">With a MintMe account</span>
+              <h3 className="h-card">Buy with USDT or ETH</h3>
+              <p>Open an account at MintMe, deposit USDT or ETH, then place a buy order on the CLXT market. MintMe does not allow people in the United States to hold or trade in its accounts. If that is you, use your own wallet through MintMe&apos;s DEX tab instead.</p>
+              <div className="hero-actions" style={{ marginTop: 18 }}>
+                <a className="btn btn-primary" href={SITE.mintmeUsdt} target="_blank" rel="noopener" onClick={() => trackEvent("mintme_click", { market: "CLXT_USDT", place: "home" })}>CLXT/USDT on MintMe ↗</a>
+                <a className="btn btn-outline" href={SITE.mintmeEth} target="_blank" rel="noopener" onClick={() => trackEvent("mintme_click", { market: "CLXT_ETH", place: "home" })}>CLXT/ETH on MintMe ↗</a>
               </div>
-            )}
-            <h3 className="h-card" style={{ marginTop: 40, marginBottom: 14 }}>Published stage plan</h3>
-            <div className="table-wrap">
-              <table className="data">
-                <thead><tr><th>Stage</th><th className="num">Price</th><th className="num">CLXT per USDT</th><th className="num">Planned allocation</th></tr></thead>
-                <tbody>{STAGES.map((s) => <tr key={s.name}><td>{s.name}</td><td className="num">{s.price}</td><td className="num">{s.rate}</td><td className="num">{s.cap} CLXT</td></tr>)}</tbody>
-              </table>
+              <div className="card-meta"><Link href="/token#buy">Step by step guide →</Link></div>
             </div>
-            <p className="small muted" style={{ marginTop: 12 }}>The contract sells at one owner-set rate; stages are a GDN commitment, not enforced in code. Stage prices are sale prices, not valuations. CrossLedger publishes no listing or target price. <Link href="/token">Presale contract details →</Link></p>
-            <div className="card" style={{ marginTop: 28 }}>
-              <h3 className="h-card" style={{ marginTop: 0 }}>Before you buy</h3>
-              <p>You need <strong>USDT on Ethereum</strong> (ERC-20) in a self-custody wallet such as MetaMask, Coinbase Wallet, Trust Wallet or Ledger, plus a little ETH for network fees.</p>
-              <p>If your USDT is on an exchange, withdraw it to your wallet address and choose the <strong>Ethereum (ERC-20)</strong> network. USDT sent on another network will not show in the presale box. Most wallets can also buy USDT in-app.</p>
-              <p className="small muted">Questions before buying: <a href={`mailto:${SITE.email}?subject=CLXT%20presale`}>{SITE.email}</a>.</p>
+            <div className="card">
+              <span className="tag">From your own wallet</span>
+              <h3 className="h-card">Buy with ETH, no account</h3>
+              <p>Pay with ETH straight from a wallet such as MetaMask, using the DEX tab on MintMe&apos;s CLXT page. This is the route for buyers in the United States.</p>
+              <div className="hero-actions" style={{ marginTop: 18 }}>
+                <Link className="btn btn-primary" href="/token#buy-wallet">See the wallet steps →</Link>
+              </div>
+              <div className="card-meta">Never type your recovery phrase into any website</div>
             </div>
           </div>
-
-          <div id="presale" className="widget" ref={presaleRef}>
-            <h3><img className="coin" src="/clxt-coin-64.png" srcSet="/clxt-coin-64.png 1x, /clxt-coin-128.png 2x" width="30" height="30" alt="" />CLXT presale</h3>
-            <div className="sub">{CHECKOUT_UNAVAILABLE ? "CHECKOUT PAUSED · CONTRACT REPLACEMENT IN PROGRESS" : `CONTRACT ${shortAddr(PRESALE_ADDRESS)} · ETHEREUM`}</div>
-            {pastClose && <div className="widget-msg" role="status">The presale closed on 13 December 2026 at 12:00 UTC. CLXT now trades on MintMe, an independent exchange, on the CLXT/ETH and CLXT/USDT markets. <Link href="/token#market">Where CLXT trades →</Link></div>}
-            {saleOpen && closeText && <div className="row"><span className="k">Presale closes</span><span className="v">13 Dec, 12:00 UTC · {closeText}</span></div>}
-            <div className="row"><span className="k">Current price</span><span className="v">{displayPrice}</span></div>
-            <div className="row"><span className="k">Minimum purchase</span><span className="v">{fmtUsdtExact(minPurchaseWei)}</span></div>
-            <div className="row"><span className="k">CLXT available</span><span className="v">{availableClxtWei === null ? "—" : Number(formatUnits(availableClxtWei, 18)).toLocaleString("en-US", { maximumFractionDigits: 0 })}</span></div>
-            <div className="row"><span className="k">Wallet</span><span className={`v ${walletStatus[1]}`}>{walletStatus[0]}</span></div>
-            <div className="row"><span className="k">USDT balance</span><span className="v">{isConnected && chainOk ? fmtUsdt(usdtBalance) : "—"}</span></div>
-            <div className="row"><span className="k">Approved allowance</span><span className="v">{isConnected && chainOk ? fmtUsdt(usdtAllowance) : "—"}</span></div>
-            <div className="pills">
-              {quickAmounts.map((amt) => (
-                <button key={amt} type="button" disabled={CHECKOUT_UNAVAILABLE} onClick={() => setUsdtAmount(String(amt))}>{amt}</button>
-              ))}
-            </div>
-            <label className="visually-hidden" htmlFor="usdt-amount">Amount in USDT</label>
-            <input id="usdt-amount" type="text" inputMode="decimal" autoComplete="off" placeholder="Amount in USDT" value={usdtAmount} disabled={CHECKOUT_UNAVAILABLE} onChange={(e) => setUsdtAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
-            <div className="row"><span className="k">You receive</span><span className="v">{estimatedClxt}</span></div>
-            {amountWei > 0n && minPurchaseWei !== null && amountWei < minPurchaseWei && <div className="widget-msg error" role="status">The minimum purchase is {fmtUsdtExact(minPurchaseWei)}.</div>}
-            {soldOut
-              ? <div className="widget-msg error" role="status">The presale has fewer CLXT left than a minimum purchase, so no purchase can be filled right now.</div>
-              : amountValid && expectedClxtWei > 0n && availableClxtWei !== null && !hasInventory && <div className="widget-msg error" role="status">Only {Number(formatUnits(availableClxtWei, 18)).toLocaleString("en-US", { maximumFractionDigits: 0 })} CLXT remain in the presale. Enter a smaller amount.</div>}
-            {isConnected && chainOk && amountValid && usdtBalance !== undefined && !hasBalance && <div className="widget-msg error" role="status">Your wallet holds {fmtUsdtExact(usdtBalance)}. Enter a smaller amount or add USDT to your wallet.</div>}
-            <div className="tos">
-              <label>
-                <input type="checkbox" checked={tosChecked} disabled={CHECKOUT_UNAVAILABLE} onChange={(e) => setTosChecked(e.target.checked)} />
-                <span>I have read the <a href="#risk">risk disclosure</a> and <a href="#security">jurisdictional restrictions</a>, I am not a resident of a restricted jurisdiction, and I am using funds I can afford to lose.</span>
-              </label>
-            </div>
-            <div className="actions">
-              <button type="button" className="btn btn-outline" onClick={btn.leftAction} disabled={btn.leftDisabled}>{btn.left}</button>
-              <button type="button" className="btn btn-primary" onClick={btn.rightAction} disabled={btn.rightDisabled}>{btn.right}</button>
-            </div>
-            {statusMsg && (
-              <div className={`widget-msg ${statusMsg.kind}`} role="status">
-                {statusMsg.text}
-                {statusMsg.txHash && <> <a href={`https://etherscan.io/tx/${statusMsg.txHash}`} target="_blank" rel="noopener">View transaction ↗</a></>}
-              </div>
-            )}
-            {purchased && <AddTokenButton />}
-            <div className="widget-note">
-              {CHECKOUT_UNAVAILABLE
-                ? <>Purchases are paused. Questions: <a href={`mailto:${SITE.email}?subject=CLXT%20presale`}>{SITE.email}</a>.</>
-                : <>CLXT token: <a href={`https://etherscan.io/token/${CONTRACTS.clxt}`} target="_blank" rel="noopener" className="mono">{shortAddr(CONTRACTS.clxt)}</a>. Check the address before you buy. The minimum is enforced by the contract. If the rate changes before your purchase confirms so that you would receive fewer CLXT than quoted, the purchase reverts instead.</>}
+          <div className="card" style={{ marginTop: 20 }}>
+            <span className="tag">Coming soon</span>
+            <h3 className="h-card">CLXT on CoinGabbar</h3>
+            <p>CoinGabbar, a crypto news and listings site, has CLXT&apos;s details for a listing. We will add the link here once the page is live. CoinGabbar is an information site: CLXT itself is bought on MintMe.</p>
+            <div className="card-meta"><a href={SITE.coingabbar} target="_blank" rel="noopener">Visit CoinGabbar ↗</a></div>
+          </div>
+          <div className="notice warn" style={{ marginTop: 20 }}>
+            {Icon.warn}
+            <div>
+              <p><strong>CLXT is high risk, including total loss of the amount paid.</strong> This is a new, thin market and GDN is a seller in it. You may be unable to sell at the price you want, or at all. Read <Link href="/token#market">where CLXT trades</Link> and the <a href="#risk">risk disclosure</a> before you buy.</p>
+              <p>Check that the page shows the CLXT contract <a href={`https://etherscan.io/token/${CONTRACTS.clxt}`} target="_blank" rel="noopener" className="mono">{shortAddr(CONTRACTS.clxt)}</a>. GDN will never ask you to send funds to a person or a private wallet to buy CLXT.</p>
             </div>
           </div>
         </div>
@@ -753,16 +310,16 @@ export default function HomePage() {
             <p className="lede">A plain statement of the contracts, the audit and the company, updated when anything changes.</p>
           </div>
           <div className="grid grid-3">
-            <div className="card"><span className="tag">In progress</span><h3 className="h-card">Independent audit</h3><p>Hashlock, an Australian smart-contract security firm, has begun its independent audit of the CLXT token and presale contracts. The platform&apos;s trade contracts are audited before they hold any third-party funds.</p><div className="card-meta">The report will be published here when it is complete</div></div>
+            <div className="card"><span className="tag ok">Completed</span><h3 className="h-card">Token and presale audit</h3><p>Hashlock, an Australian smart-contract security firm, has completed its audit of the CLXT token and presale contracts. It has confirmed to GDN that it found no issues and that no further work is needed. The platform&apos;s trade contracts are separate, and are audited before they hold any third-party funds.</p><div className="card-meta">Report link and Etherscan audit marking to follow</div></div>
             <div className="card"><span className="tag ok">Verified source</span><h3 className="h-card">Standard token contract</h3><p>CLXT is the unmodified OpenZeppelin ERC-20: a fixed supply of 1,000,000,000, no owner, no mint, no pause and no transfer fees. Its source is verified on Etherscan as an exact match.</p><div className="card-meta"><Link href="/token">Token facts →</Link> · <a href={`https://etherscan.io/token/${CONTRACTS.clxt}#code`} target="_blank" rel="noopener">Source ↗</a></div></div>
-            <div className="card"><span className="tag ok">Verified source</span><h3 className="h-card">Presale contract</h3><p>Purchases go through <code className="mono">buyWithUSDT</code>, with an on-chain guard so you never receive fewer CLXT than quoted. The owner can set the sale rate, minimum purchase and treasury, pause sales and withdraw unsold tokens.</p><div className="card-meta"><a href={`https://etherscan.io/address/${CONTRACTS.presale}#code`} target="_blank" rel="noopener">Presale source ↗</a></div></div>
+            <div className="card"><span className="tag ok">Verified source</span><h3 className="h-card">Presale contract</h3><p>The presale closed on 13 December 2026 and the contract no longer sells CLXT. Its owner can withdraw the unsold tokens, change the sale settings and reopen the sale.</p><div className="card-meta"><a href={`https://etherscan.io/address/${CONTRACTS.presale}#code`} target="_blank" rel="noopener">Presale source ↗</a></div></div>
             <div className="card"><span className="tag ok">Locked on-chain</span><h3 className="h-card">Vesting locks</h3><p>60% of supply sits in three non-cancelable Sablier vesting streams: ecosystem incentives, founders and team, and exchange liquidity. Nobody, including GDN, can release them early.</p><div className="card-meta"><Link href="/token">Every holder and lock →</Link></div></div>
-            <div className="card"><span className="tag ok">Advice received</span><h3 className="h-card">Australian regulatory position</h3><p>GDN Enterprise Pty Ltd is ASIC-registered and does not hold an Australian Financial Services Licence. GDN has received Australian legal advice and, on that advice, Australian residents may take part in the presale.</p><div className="card-meta">ACN {SITE.acn}</div></div>
+            <div className="card"><span className="tag ok">Advice received</span><h3 className="h-card">Australian regulatory position</h3><p>GDN Enterprise Pty Ltd is ASIC-registered and does not hold an Australian Financial Services Licence. GDN received Australian legal advice on CLXT and the presale and, on that advice, opened the presale to Australian residents.</p><div className="card-meta">ACN {SITE.acn}</div></div>
             <div className="card"><span className="tag ok">Open</span><h3 className="h-card">Vulnerability disclosure</h3><p>Report vulnerabilities in the deployed contracts through the contact form. Reproducible findings are eligible for CLXT bounty rewards graded by severity.</p><div className="card-meta"><Link href="/contact">Report an issue →</Link></div></div>
           </div>
           <div className="card" style={{ marginTop: 20 }}>
             <h3 className="h-card" style={{ marginTop: 0 }}>Jurisdictional restrictions</h3>
-            <p>CLXT is <strong>not offered</strong> to residents of Canada, the People&apos;s Republic of China, North Korea, Iran, Syria, Cuba, or any jurisdiction subject to comprehensive sanctions or where the offer would require a licence or registration GDN does not hold. The purchase interface is disabled for visitors whose IP address resolves to a restricted jurisdiction. That screen is not proof of residence or identity, and each participant is responsible for confirming eligibility under their own law.</p>
+            <p>CLXT is <strong>not offered</strong> to residents of Canada, the People&apos;s Republic of China, North Korea, Iran, Syria, Cuba, or any jurisdiction subject to comprehensive sanctions or where the offer would require a licence or registration GDN does not hold. CLXT is bought on MintMe, which applies its own terms and restrictions as well. Each participant is responsible for confirming eligibility under their own law.</p>
           </div>
         </div>
       </section>
@@ -776,8 +333,8 @@ export default function HomePage() {
             <p className="lede">Each phase starts when the previous one&apos;s deliverables exist and can be checked.</p>
           </div>
           <div className="roadmap">
-            <div className="road"><div className="phase">PHASE 1 · DONE</div><h4>Foundation</h4><ul><li>✓ Token and presale contracts verified on Etherscan</li><li>✓ 60% of supply locked in vesting</li><li>✓ Australian legal advice received</li><li>✓ Client portal live: onboarding, KYC and sanctions screening</li><li>✓ Deal workflow built: offers, documents, inspection, examination and disputes</li></ul></div>
-            <div className="road active"><div className="phase">PHASE 2 · NOW</div><h4>First trades</h4><ul><li>Token and presale audit by Hashlock (under way)</li><li>Platform contract audit, then deployment on Ethereum</li><li>Comfort letters and trade instruments open</li><li>Pilot trades on GDN&apos;s desk</li></ul></div>
+            <div className="road"><div className="phase">PHASE 1 · DONE</div><h4>Foundation</h4><ul><li>✓ Token and presale contracts verified on Etherscan</li><li>✓ 60% of supply locked in vesting</li><li>✓ Australian legal advice received</li><li>✓ Client portal live: onboarding, KYC and sanctions screening</li><li>✓ Deal workflow built: offers, documents, inspection, examination and disputes</li><li>✓ Token and presale audit completed by Hashlock</li><li>✓ CLXT trading on MintMe</li></ul></div>
+            <div className="road active"><div className="phase">PHASE 2 · NOW</div><h4>First trades</h4><ul><li>Platform contract audit, then deployment on Ethereum</li><li>Comfort letters and trade instruments open</li><li>Pilot trades on GDN&apos;s desk</li></ul></div>
             <div className="road"><div className="phase">PHASE 3</div><h4>Open corridors</h4><ul><li>Third-party trades</li><li>Verifier bonding in CLXT</li></ul></div>
             <div className="road"><div className="phase">PHASE 4</div><h4>Network</h4><ul><li>Bonded arbitration panel</li><li>Enterprise integrations</li><li>Fee governance</li><li>More corridors</li></ul></div>
           </div>
@@ -812,17 +369,18 @@ export default function HomePage() {
           </div>
           <details className="faq" open><summary>What is CrossLedger?</summary><div className="answer"><p>Settlement software for cross-border commodity trade. A smart contract holds the buyer&apos;s stablecoins for each trade, documents are filed and examined privately on the platform, the platform&apos;s settlement agent instructs payment, and a named arbitrator can rule on disputes. It is built by GDN Group, an Australian trade and advisory group.</p></div></details>
           <details className="faq"><summary>Is the platform live?</summary><div className="answer"><p>Yes. The client portal at <a href={SITE.portal}>app.crossledger.trade</a> is live: companies apply, pass KYC, due diligence and sanctions screening, and are reviewed before their first trade. Comfort letters and trade instruments open once the independent audit of the platform contracts is complete.</p></div></details>
-          <details className="faq"><summary>Can I buy CLXT right now?</summary><div className="answer"><p>{CHECKOUT_UNAVAILABLE ? "Not yet. The first presale contract cannot complete purchases, so the checkout is paused. A corrected contract has been tested and will go live after deployment and a live test purchase. Do not send funds directly to any contract." : pastClose ? <>The presale has closed. CLXT now trades on MintMe, an independent exchange, on the CLXT/ETH and CLXT/USDT markets. It is a new, thin market, and GDN is a seller there. <Link href="/token#buy">How to buy CLXT →</Link></> : "Yes, from the presale widget on this page, unless you are in a restricted jurisdiction."}</p></div></details>
-          <details className="faq"><summary>{pastClose ? "When did the presale close?" : "When does the presale close?"}</summary><div className="answer"><p>Sunday 13 December 2026 at 12:00 UTC (10pm AEST). The close was first extended from 15 to 22 November, and then to 13 December, as announced on <a href="https://x.com/CrossLedgerCLX" target="_blank" rel="noopener">@CrossLedgerCLX</a>.</p></div></details>
-          <details className="faq"><summary>Which contract is CLXT?</summary><div className="answer"><p>CLXT is <a href={`https://etherscan.io/token/${CONTRACTS.clxt}`} target="_blank" rel="noopener" className="mono">{CONTRACTS.clxt}</a> on Ethereum, the standard OpenZeppelin ERC-20 with a fixed supply and no owner. Add it to your wallet from this page, and buy only here or through the verified presale contract. An earlier CLXT contract, {shortAddr(CONTRACTS.clxtRetired)}, is retired: do not buy it or accept it as CLXT. <Link href="/token#migration">Token facts →</Link></p></div></details>
-          <details className="faq"><summary>How do I get USDT on Ethereum?</summary><div className="answer"><p>Buy USDT on an exchange and withdraw it to your own wallet on the Ethereum (ERC-20) network, or buy it inside MetaMask, Coinbase Wallet or Trust Wallet. Keep a little ETH in the same wallet for network fees. USDT on Tron, BNB Chain or other networks will not work with the presale.</p></div></details>
-          <details className="faq"><summary>What are the presale prices?</summary><div className="answer"><p>{pastClose ? "The presale ran at US$0.10 and closed on 13 December 2026. Stages 2, 3 and 4 of the published plan were not held." : "The published plan is US$0.10, US$0.20, US$0.25 and US$0.50 across four stages. The contract sells at a single owner-set rate and does not enforce stages; the plan is a commitment by GDN."} These are sale prices, not valuations, and CrossLedger publishes no listing or target price.</p></div></details>
-          <details className="faq"><summary>What is the minimum purchase?</summary><div className="answer"><p>The contract enforces the minimum on-chain{minPurchaseWei !== null ? <>, currently {fmtUsdtExact(minPurchaseWei)}</> : null}, and the presale box above always shows the live figure.</p></div></details>
-          <details className="faq"><summary>Is the code audited?</summary><div className="answer"><p>The independent audit is under way. Hashlock, an Australian smart-contract security firm, is auditing the CLXT token and presale contracts, and the report will be published on this site. Until then, treat the contracts as unaudited. The platform&apos;s trade contracts will be audited before they hold any third-party funds.</p></div></details>
-          <details className="faq"><summary>What wallets work?</summary><div className="answer"><p>Any Ethereum wallet supporting WalletConnect, including MetaMask, Coinbase Wallet, Trust Wallet, Rainbow and Ledger. On mobile, open this site in your wallet&apos;s browser or scan the WalletConnect QR code.</p></div></details>
-          <details className="faq"><summary>How is GDN regulated in Australia?</summary><div className="answer"><p>GDN Enterprise Pty Ltd is an Australian proprietary company registered with ASIC. It does not hold an Australian Financial Services Licence. GDN has received Australian legal advice and, on that advice, Australian residents may take part in the presale. Digital asset regulation in Australia is being reformed and the position may change.</p></div></details>
-          <details className="faq"><summary>Who can take part?</summary><div className="answer"><p>CLXT is not offered to residents of Canada, China, North Korea, Iran, Syria, Cuba or other comprehensively sanctioned jurisdictions. The IP-based screen is not proof of residence, so confirming eligibility under your own law is your responsibility.</p></div></details>
-          <details className="faq"><summary>What are the main risks?</summary><div className="answer"><p>Total loss, development risk, smart-contract risk (the independent audit is under way and not yet complete), concentration of supply (60% is locked, but 38% sits unlocked in the owner address), regulatory change, and a thin market: CLXT has a single exchange listing, opening 13 December 2026, and you may be unable to sell at the price you want, or at all. Read the <Link href="/whitepaper#risks">full risk factors</Link>.</p></div></details>
+          <details className="faq"><summary>Can I buy CLXT right now?</summary><div className="answer"><p>Yes, on MintMe, an independent exchange, where CLXT trades against USDT, ETH and MINTME. The presale has closed, so CLXT is no longer sold on this site. MintMe is a new, thin market for CLXT, and GDN is a seller there. <Link href="/token#buy">How to buy CLXT →</Link></p></div></details>
+          <details className="faq"><summary>When did the presale close?</summary><div className="answer"><p>Sunday 13 December 2026 at 12:00 UTC (10pm AEST). The close was first extended from 15 to 22 November, and then to 13 December, as announced on <a href="https://x.com/CrossLedgerCLX" target="_blank" rel="noopener">@CrossLedgerCLX</a>.</p></div></details>
+          <details className="faq"><summary>Which contract is CLXT?</summary><div className="answer"><p>CLXT is <a href={`https://etherscan.io/token/${CONTRACTS.clxt}`} target="_blank" rel="noopener" className="mono">{CONTRACTS.clxt}</a> on Ethereum, the standard OpenZeppelin ERC-20 with a fixed supply and no owner. Add it to your wallet from this page, and check that the address matches before you buy on MintMe. An earlier CLXT contract, {shortAddr(CONTRACTS.clxtRetired)}, is retired: do not buy it or accept it as CLXT. <Link href="/token#migration">Token facts →</Link></p></div></details>
+          <details className="faq"><summary>What do I need to buy CLXT?</summary><div className="answer"><p>With a MintMe account, USDT or ETH deposited to the address MintMe shows you, on the network it names. From your own wallet, ETH on Ethereum, which also pays the network fee. <Link href="/token#buy">Step by step guide →</Link></p></div></details>
+          <details className="faq"><summary>Where else will CLXT be listed?</summary><div className="answer"><p>CoinGabbar, a crypto news and listings site, has CLXT&apos;s details for a listing, and we will link to the page once it is live. It is an information site, not an exchange. CLXT trades only on MintMe today.</p></div></details>
+          <details className="faq"><summary>What were the presale prices?</summary><div className="answer"><p>The presale ran at US$0.10 and closed on 13 December 2026. Stages 2, 3 and 4 of the published plan were not held. These are sale prices, not valuations, and CrossLedger publishes no target price.</p></div></details>
+          <details className="faq"><summary>What is the minimum purchase?</summary><div className="answer"><p>MintMe sets its own minimums and shows them before you confirm. On 16 December 2026 the minimum from your own wallet was about 0.001 ETH.</p></div></details>
+          <details className="faq"><summary>Is the code audited?</summary><div className="answer"><p>Yes, for the CLXT token and presale contracts. Hashlock, an Australian smart-contract security firm, has completed its audit of the CLXT token and presale contracts. It has confirmed to GDN that it found no issues and that no further work is needed. The written report will be linked on this site once it is available, and Etherscan has not marked the audit yet. The platform&apos;s trade contracts are not covered by it: they will be audited before they hold any third-party funds. An audit lowers smart-contract risk but does not remove it.</p></div></details>
+          <details className="faq"><summary>Which wallets can hold CLXT?</summary><div className="answer"><p>Any Ethereum wallet, including MetaMask, Coinbase Wallet, Trust Wallet, Rainbow and Ledger. To show CLXT in yours, use the add to wallet button in the <a href="#token">token section</a>. On mobile, open this site in your wallet&apos;s browser or scan the WalletConnect QR code.</p></div></details>
+          <details className="faq"><summary>How is GDN regulated in Australia?</summary><div className="answer"><p>GDN Enterprise Pty Ltd is an Australian proprietary company registered with ASIC. It does not hold an Australian Financial Services Licence. GDN received Australian legal advice on CLXT and the presale and, on that advice, opened the presale to Australian residents. Digital asset regulation in Australia is being reformed and the position may change.</p></div></details>
+          <details className="faq"><summary>Who can take part?</summary><div className="answer"><p>CLXT is not offered to residents of Canada, China, North Korea, Iran, Syria, Cuba or other comprehensively sanctioned jurisdictions. MintMe applies its own terms as well. Confirming eligibility under your own law is your responsibility.</p></div></details>
+          <details className="faq"><summary>What are the main risks?</summary><div className="answer"><p>Total loss, development risk, smart-contract risk (an audit lowers it but does not remove it), concentration of supply (60% is locked, but about 36% sits unlocked in the owner address), regulatory change, and a thin market: CLXT trades on a single exchange, since 14 December 2026, and you may be unable to sell at the price you want, or at all. Read the <Link href="/whitepaper#risks">full risk factors</Link>.</p></div></details>
         </div>
       </section>
 

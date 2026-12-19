@@ -130,8 +130,8 @@ export function SiteFooter() {
             <ul>
               <li><Link href="/token">Token facts and locks</Link></li>
               <li><a href={`https://etherscan.io/token/${CONTRACTS.clxt}`} target="_blank" rel="noopener">CLXT token ↗</a></li>
-              <li><a href={`https://etherscan.io/address/${CONTRACTS.presale}`} target="_blank" rel="noopener">Presale contract ↗</a></li>
-              <li><a href={`https://etherscan.io/token/${CONTRACTS.usdt}`} target="_blank" rel="noopener">USDT (payment) ↗</a></li>
+              <li><a href={`https://etherscan.io/address/${CONTRACTS.presale}`} target="_blank" rel="noopener">Presale contract (closed) ↗</a></li>
+              <li><a href={SITE.mintme} target="_blank" rel="noopener">CLXT on MintMe ↗</a></li>
               <li><Link href="/#security">Security status</Link></li>
             </ul>
           </div>
