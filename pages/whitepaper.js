@@ -6,8 +6,8 @@ import { CONTRACTS, SITE, lockUrl, shortAddr } from "../lib/site";
 
 // Version and status. Update the date and the "Before you read" box whenever a
 // fact below changes on-chain.
-const VERSION = "2.4";
-const UPDATED = "20 December 2026";
+const VERSION = "2.5";
+const UPDATED = "22 December 2026";
 
 const TOC = [
   { id: "abstract", title: "A settlement layer for physical commodity trade" },
@@ -249,6 +249,7 @@ export default function Whitepaper() {
                     <li>Version 2.2 (13 October 2026): CLXT moved to a new, standard token contract with a fixed supply and no owner, with the vesting locks re-created on the same amounts and dates, and the presale moved to the new token.</li>
                     <li>Version 2.3 (8 November 2026): status updated. The client portal is live for onboarding, the deal workflow is built, and Hashlock&apos;s independent audit of the token and presale contracts is under way.</li>
                     <li>Version 2.4 (20 December 2026): status updated. The presale closed on 13 December 2026, CLXT has traded on MintMe since 14 December, and Hashlock has completed its audit of the token and presale contracts. Up to 2,000,000 unsold presale tokens are set aside for the CLXT Holder Bonus.</li>
+                    <li>Version 2.5 (22 December 2026): the CLXT Holder Bonus opened on 22 December 2026, and all 20,000,000 unsold presale tokens are now set aside for it.</li>
                   </ul>
                 </div>
               </div>
@@ -353,7 +354,7 @@ export default function Whitepaper() {
                     <tr><td>Owner and treasury address</td><td><Addr a={CONTRACTS.owner} /></td></tr>
                     <tr><td>Locked in vesting</td><td>600,000,000 CLXT (60%) in three non-cancelable Sablier streams; see <a href="#allocation">Allocation</a></td></tr>
                     <tr><td>Held by owner address, unlocked</td><td>363,999,850 CLXT (36.4%) on 20 December 2026; see <Link href="/token">every holder</Link></td></tr>
-                    <tr><td>Held by V2 presale contract (closed, unsold)</td><td>20,000,000 CLXT. Up to 2,000,000 of these are set aside for the <Link href="/holder-bonus">CLXT Holder Bonus</Link> of January to May 2027; the rest stay part of the 15% strategic allocation</td></tr>
+                    <tr><td>Held by V2 presale contract (closed, unsold)</td><td>20,000,000 CLXT, part of the 15% strategic allocation. All of it is set aside for the <Link href="/holder-bonus">CLXT Holder Bonus</Link> of December 2026 to April 2027; anything left goes back to GDN&apos;s treasury</td></tr>
                     <tr><td>Retired presale contracts</td><td>V1, an earlier unused presale and the V2 contract on the original token, all switched off and emptied</td></tr>
                     <tr><td>Escrow contract</td><td><Addr a={CONTRACTS.escrow} /> (first version; not independently audited, not in commercial use)</td></tr>
                   </tbody>

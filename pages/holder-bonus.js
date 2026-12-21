@@ -14,7 +14,7 @@ const HASHES = /0x[a-fA-F0-9]{64}/g;
 const n = (v) => v.toLocaleString("en-US");
 
 export default function HolderBonus() {
-  const [phase, setPhase] = useState("before"); // before | open | closed
+  const [phase, setPhase] = useState("open"); // before | open | closed
   const [status, setStatus] = useState(null);
   const [sending, setSending] = useState(false);
   const left = BONUS.pool - BONUS.reserved;
@@ -56,24 +56,24 @@ export default function HolderBonus() {
     <Layout>
       <Seo
         title="CLXT Holder Bonus | 50% More CLXT for Long-Term Holders"
-        description="Buy at least 1,000 CLXT on MintMe from 11 January to 10 February 2027, hold it in your own wallet until 11 May 2027 and receive 50% more. Terms and registration."
+        description="Open now. Buy at least 1,000 CLXT on MintMe by 10 February 2027, hold it in your own wallet until 11 April 2027 and receive 50% more. Terms and registration."
         path="/holder-bonus"
       />
       <section className="hero" style={{ paddingBottom: 32 }}>
         <div className="container" style={{ maxWidth: 900 }}>
           <nav className="breadcrumb" aria-label="Breadcrumb"><Link href="/">crossledger.trade</Link><span>/</span><span aria-current="page">Holder bonus</span></nav>
           <h1 className="display" style={{ marginTop: 22, fontSize: "clamp(38px,5vw,60px)" }}>Hold CLXT. Receive 50% more.</h1>
-          <p className="lede" style={{ marginTop: 20 }}>Buy at least 1,000 CLXT on MintMe between 11 January and 10 February 2027, move it to your own wallet, and hold it until 11 May 2027. GDN then sends you 50 CLXT for every 100 you bought and held. There is no draw: everyone who meets the terms is paid, in order of registration, while the pool of 2,000,000 CLXT lasts, up to 50,000 bonus CLXT each.</p>
+          <p className="lede" style={{ marginTop: 20 }}>Open now. Buy at least 1,000 CLXT on MintMe by 10 February 2027, move it to your own wallet, and hold it until 11 April 2027. GDN then sends you 50 CLXT for every 100 you bought and held. There is no draw: everyone who meets the terms is paid, in order of registration, while the pool of 20,000,000 CLXT lasts, up to 50,000 bonus CLXT each.</p>
         </div>
       </section>
 
       <section className="section" style={{ paddingTop: 16 }}>
         <div className="container" style={{ maxWidth: 900 }}>
           <div className="steps" style={{ marginTop: 0 }}>
-            <div className="step"><div className="n">01</div><h4>Buy on MintMe</h4><p>From 9:00 am Monday 11 January to 9:00 am Wednesday 10 February 2027, Brisbane time. Purchases before or after those times do not count.</p></div>
+            <div className="step"><div className="n">01</div><h4>Buy on MintMe</h4><p>Purchases count now: from 8:00 am Tuesday 22 December 2026 to 9:00 am Wednesday 10 February 2027, Brisbane time. Purchases before or after those times do not count.</p></div>
             <div className="step"><div className="n">02</div><h4>Move it to your own wallet</h4><p>CLXT left in a MintMe account does not count. MintMe and the Ethereum network may charge a fee.</p></div>
             <div className="step"><div className="n">03</div><h4>Register here</h4><p>By 9:00 am Wednesday 17 February 2027. The pool is reserved in the order complete registrations arrive.</p></div>
-            <div className="step"><div className="n">04</div><h4>Hold until 11 May 2027</h4><p>Your bonus is sent within 14 days after that date. If you sell or move CLXT before then, the bonus is worked out on the lowest balance your registered wallet held.</p></div>
+            <div className="step"><div className="n">04</div><h4>Hold until 11 April 2027</h4><p>Your bonus is sent within 14 days after that date. If you sell or move CLXT before then, the bonus is worked out on the lowest balance your registered wallet held.</p></div>
           </div>
 
           <div className="table-wrap" style={{ marginTop: 32 }}>
@@ -88,7 +88,7 @@ export default function HolderBonus() {
 
           <dl className="dl">
             <dt>Left in the pool</dt><dd>{n(left)} of {n(BONUS.pool)} CLXT</dd>
-            <dt>Pool wallet</dt><dd>{BONUS.poolWallet ? <a className="mono" href={`https://etherscan.io/token/${CONTRACTS.clxt}?a=${BONUS.poolWallet}`} target="_blank" rel="noopener">{shortAddr(BONUS.poolWallet)}</a> : "The address will be published here before 11 January 2027."}</dd>
+            <dt>Pool wallet</dt><dd>{BONUS.poolWallet ? <a className="mono" href={`https://etherscan.io/token/${CONTRACTS.clxt}?a=${BONUS.poolWallet}`} target="_blank" rel="noopener">{shortAddr(BONUS.poolWallet)}</a> : <>Now in the closed presale contract, <a className="mono" href={`https://etherscan.io/token/${CONTRACTS.clxt}?a=${CONTRACTS.presaleCurrent}`} target="_blank" rel="noopener">{shortAddr(CONTRACTS.presaleCurrent)}</a>. GDN will move it to a separate wallet and publish the address here.</>}</dd>
             <dt>Not open to</dt><dd>Residents of the United States, Canada, the People&apos;s Republic of China, North Korea, Iran, Syria and Cuba, or anyone under 18</dd>
           </dl>
 
@@ -103,7 +103,7 @@ export default function HolderBonus() {
 
       <section id="register" className="section section-soft">
         <div className="container" style={{ maxWidth: 900 }}>
-          <div className="section-head"><span className="eyebrow">Register</span><h2 className="h-section">{phase === "open" ? "Register your purchase." : phase === "closed" ? "Registration is closed." : "Registration opens 11 January 2027."}</h2>
+          <div className="section-head"><span className="eyebrow">Register</span><h2 className="h-section">{phase === "open" ? "Register your purchase." : phase === "closed" ? "Registration is closed." : "Registration is not open yet."}</h2>
             <p className="lede">{phase === "open" ? "Complete this after your CLXT has arrived in your own wallet." : phase === "closed" ? `Questions about a registration go to ${SITE.email}.` : "The form opens here at 9:00 am Brisbane time, with the purchase period."}</p></div>
           {phase === "before" && <div className="hero-actions"><a className="btn btn-primary" href={SITE.telegramChannel} target="_blank" rel="noopener">Get the opening notice on Telegram ↗</a><Link className="btn btn-outline" href="/token#buy">How to buy CLXT</Link></div>}
           {phase === "open" && (
@@ -132,7 +132,7 @@ export default function HolderBonus() {
       <section id="terms" className="section">
         <div className="container" style={{ maxWidth: 900 }}>
           <div className="section-head"><span className="eyebrow">Terms</span><h2 className="h-section">Terms and conditions.</h2>
-            <p className="lede">Reference {BONUS.ref}, published 20 December 2026. The promoter is {SITE.entity} (ACN {SITE.acn}), called GDN below. The purchase period runs from 9:00 am Monday 11 January 2027 to 9:00 am Wednesday 10 February 2027, and the holding date is 9:00 am Tuesday 11 May 2027, all Brisbane time.</p></div>
+            <p className="lede">Reference {BONUS.ref}, published 22 December 2026, replacing the terms of 20 December 2026. The promoter is {SITE.entity} (ACN {SITE.acn}), called GDN below. The purchase period runs from 8:00 am Tuesday 22 December 2026 to 9:00 am Wednesday 10 February 2027, and the holding date is 9:00 am Sunday 11 April 2027, all Brisbane time.</p></div>
           <p><a className="btn btn-outline" href={BONUS.pdf} target="_blank" rel="noopener">Download the terms (PDF)</a></p>
           {TERMS.map((s, i) => (
             <div key={s.h} style={{ marginTop: 32 }}>
