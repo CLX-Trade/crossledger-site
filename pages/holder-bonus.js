@@ -9,7 +9,7 @@ import { trackEvent } from "../lib/analytics";
 import { BONUS, TERMS } from "../lib/bonus";
 import { CONTRACTS, SITE, shortAddr } from "../lib/site";
 
-const EXCLUDED = /^\s*u\.?\s?s\.?(\s?a\.?)?\s*$|united states|^\s*(america|china|p\.?r\.?c\.?|korea)\s*$|republic of china|mainland china|canada|north korea|d\.?p\.?r\.?k|people'?s republic of korea|\biran|\bsyria|\bcuba/i;
+const EXCLUDED = /^\s*(china|p\.?r\.?c\.?|korea)\s*$|people.?s republic of china|mainland china|canada|north korea|d\.?p\.?r\.?k|people'?s republic of korea|\biran|\bsyria|\bcuba/i;
 const HASHES = /0x[a-fA-F0-9]{64}/g;
 const n = (v) => v.toLocaleString("en-US");
 
@@ -89,7 +89,8 @@ export default function HolderBonus() {
           <dl className="dl">
             <dt>Left in the pool</dt><dd>{n(left)} of {n(BONUS.pool)} CLXT</dd>
             <dt>Pool wallet</dt><dd>{BONUS.poolWallet ? <a className="mono" href={`https://etherscan.io/token/${CONTRACTS.clxt}?a=${BONUS.poolWallet}`} target="_blank" rel="noopener">{shortAddr(BONUS.poolWallet)}</a> : <>Now in the closed presale contract, <a className="mono" href={`https://etherscan.io/token/${CONTRACTS.clxt}?a=${CONTRACTS.presaleCurrent}`} target="_blank" rel="noopener">{shortAddr(CONTRACTS.presaleCurrent)}</a>. GDN will move it to a separate wallet and publish the address here.</>}</dd>
-            <dt>Not open to</dt><dd>Residents of the United States, Canada, the People&apos;s Republic of China, North Korea, Iran, Syria and Cuba, or anyone under 18</dd>
+            <dt>New York times</dt><dd>Buy by 6:00 pm on 9 February 2027, register by 6:00 pm on 16 February and hold until 7:00 pm on 10 April. These are the same moments as the Brisbane times above.</dd>
+            <dt>Not open to</dt><dd>Residents of Canada, the People&apos;s Republic of China, North Korea, Iran, Syria and Cuba, or anyone under 18</dd>
           </dl>
 
           <div className="notice warn" style={{ marginTop: 28 }}>
@@ -132,7 +133,7 @@ export default function HolderBonus() {
       <section id="terms" className="section">
         <div className="container" style={{ maxWidth: 900 }}>
           <div className="section-head"><span className="eyebrow">Terms</span><h2 className="h-section">Terms and conditions.</h2>
-            <p className="lede">Reference {BONUS.ref}, published 22 December 2026, replacing the terms of 20 December 2026. The promoter is {SITE.entity} (ACN {SITE.acn}), called GDN below. The purchase period runs from 8:00 am Tuesday 22 December 2026 to 9:00 am Wednesday 10 February 2027, and the holding date is 9:00 am Sunday 11 April 2027, all Brisbane time.</p></div>
+            <p className="lede">Reference {BONUS.ref}, published 26 December 2026, replacing Rev 1 of 22 December 2026. The only change is that residents of the United States can now take part. The promoter is {SITE.entity} (ACN {SITE.acn}), called GDN below. The purchase period runs from 8:00 am Tuesday 22 December 2026 to 9:00 am Wednesday 10 February 2027, and the holding date is 9:00 am Sunday 11 April 2027, all Brisbane time.</p></div>
           <p><a className="btn btn-outline" href={BONUS.pdf} target="_blank" rel="noopener">Download the terms (PDF)</a></p>
           {TERMS.map((s, i) => (
             <div key={s.h} style={{ marginTop: 32 }}>

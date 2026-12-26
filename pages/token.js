@@ -101,7 +101,7 @@ export default function TokenFacts() {
         <div className="container" style={{ maxWidth: 900 }}>
           <h2 className="h-section">How to buy CLXT</h2>
           <p className="lede" style={{ marginTop: 12 }}>CLXT is bought on MintMe, and there are two ways: through a MintMe account with USDT or ETH, or <a href="#buy-wallet">straight from your own wallet</a> with ETH. People in the United States can now use either one. It is a new, thin market and GDN is a seller there, so read <a href="#market">where CLXT trades</a> before you buy.</p>
-          <p style={{ marginTop: 12 }}>Purchases of at least 1,000 CLXT made now, and until 10 February 2027, can qualify for the <Link href="/holder-bonus">CLXT Holder Bonus</Link>. It is not open to residents of the United States and some other countries.</p>
+          <p style={{ marginTop: 12 }}>Purchases of at least 1,000 CLXT made now, and until 10 February 2027, can qualify for the <Link href="/holder-bonus">CLXT Holder Bonus</Link>. Residents of the United States can now take part. Some other countries are excluded.</p>
           <h3 style={{ marginTop: 28 }}>Through a MintMe account</h3>
           <div className="steps">
             <div className="step"><div className="n">01</div><h4>Open a MintMe account</h4><p>Sign up at <a href={SITE.mintme} target="_blank" rel="noopener">mintme.com ↗</a>. MintMe is an independent exchange and its own <a href="https://www.mintme.com/terms-of-service" target="_blank" rel="noopener">terms ↗</a> apply. MintMe told us on 26 December 2026 that people in the United States can now open accounts. Its terms leave it to you to check that the law where you live allows you to use it.</p></div>
