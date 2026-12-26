@@ -58,12 +58,15 @@ export default function HolderBonus() {
         title="CLXT Holder Bonus | 50% More CLXT for Long-Term Holders"
         description="Open now. Buy at least 1,000 CLXT on MintMe by 10 February 2027, hold it in your own wallet until 11 April 2027 and receive 50% more. Terms and registration."
         path="/holder-bonus"
+        image="/clxt-holder-bonus.jpg"
+        imageAlt="Hold CLXT, get 50% more: hold 1,000 CLXT, receive a 500 CLXT bonus"
       />
       <section className="hero" style={{ paddingBottom: 32 }}>
         <div className="container" style={{ maxWidth: 900 }}>
           <nav className="breadcrumb" aria-label="Breadcrumb"><Link href="/">crossledger.trade</Link><span>/</span><span aria-current="page">Holder bonus</span></nav>
           <h1 className="display" style={{ marginTop: 22, fontSize: "clamp(38px,5vw,60px)" }}>Hold CLXT. Receive 50% more.</h1>
           <p className="lede" style={{ marginTop: 20 }}>Open now. Buy at least 1,000 CLXT on MintMe by 10 February 2027, move it to your own wallet, and hold it until 11 April 2027. GDN then sends you 50 CLXT for every 100 you bought and held. There is no draw: everyone who meets the terms is paid, in order of registration, while the pool of 20,000,000 CLXT lasts, up to 50,000 bonus CLXT each.</p>
+          <img src="/clxt-holder-bonus.jpg" width="1200" height="630" alt="Hold 1,000 CLXT in your own wallet and receive a 500 CLXT bonus. High risk. GDN is a seller of CLXT. Some countries are excluded. Terms apply." style={{ display: "block", width: "100%", height: "auto", marginTop: 32, borderRadius: 18 }} />
         </div>
       </section>
 
