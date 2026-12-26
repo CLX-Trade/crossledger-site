@@ -268,7 +268,7 @@ export default function HomePage() {
             <div className="card">
               <span className="tag">With a MintMe account</span>
               <h3 className="h-card">Buy with USDT or ETH</h3>
-              <p>Open an account at MintMe, deposit USDT or ETH, then place a buy order on the CLXT market. MintMe does not allow people in the United States to hold or trade in its accounts. If that is you, use your own wallet through MintMe&apos;s DEX tab instead.</p>
+              <p>Open an account at MintMe, deposit USDT or ETH, then place a buy order on the CLXT market. People in the United States can now open a MintMe account too. MintMe&apos;s own terms apply, and you need to check that the law where you live allows you to use it.</p>
               <div className="hero-actions" style={{ marginTop: 18 }}>
                 <a className="btn btn-primary" href={SITE.mintmeUsdt} target="_blank" rel="noopener" onClick={() => trackEvent("mintme_click", { market: "CLXT_USDT", place: "home" })}>CLXT/USDT on MintMe ↗</a>
                 <a className="btn btn-outline" href={SITE.mintmeEth} target="_blank" rel="noopener" onClick={() => trackEvent("mintme_click", { market: "CLXT_ETH", place: "home" })}>CLXT/ETH on MintMe ↗</a>
@@ -278,7 +278,7 @@ export default function HomePage() {
             <div className="card">
               <span className="tag">From your own wallet</span>
               <h3 className="h-card">Buy with ETH, no account</h3>
-              <p>Pay with ETH straight from a wallet such as MetaMask, using the DEX tab on MintMe&apos;s CLXT page. This is the route for buyers in the United States.</p>
+              <p>Pay with ETH straight from a wallet such as MetaMask, using the DEX tab on MintMe&apos;s CLXT page.</p>
               <div className="hero-actions" style={{ marginTop: 18 }}>
                 <Link className="btn btn-primary" href="/token#buy-wallet">See the wallet steps →</Link>
               </div>
