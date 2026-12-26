@@ -1,7 +1,7 @@
 import Head from "next/head";
 import { SITE } from "../lib/site";
 
-export default function Seo({ title, description, path = "/", image = "/og-card.png", type = "website", jsonLd }) {
+export default function Seo({ title, description, path = "/", image = "/og-card.png", imageAlt = "CrossLedger: commodity trade, settled on proof", type = "website", jsonLd }) {
   const url = `${SITE.url}${path === "/" ? "/" : path}`;
   const img = image.startsWith("http") ? image : `${SITE.url}${image}`;
   return (
@@ -18,7 +18,7 @@ export default function Seo({ title, description, path = "/", image = "/og-card.
       <meta property="og:image" content={img} />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
-      <meta property="og:image:alt" content="CrossLedger: commodity trade, settled on proof" />
+      <meta property="og:image:alt" content={imageAlt} />
       <meta property="og:locale" content="en_AU" />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:site" content="@CrossLedgerCLX" />
