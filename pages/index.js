@@ -294,7 +294,7 @@ export default function HomePage() {
           <div className="card" style={{ marginTop: 20 }}>
             <span className="tag">Open now</span>
             <h3 className="h-card">CLXT Holder Bonus: hold, and receive 50% more</h3>
-            <p>Purchases count now. Buy at least 1,000 CLXT on MintMe by 10 February 2027, hold it in your own wallet until 11 April 2027, and GDN sends you 50% more, up to 50,000 CLXT each, from a pool of 20,000,000 CLXT. Not open to residents of the United States and some other countries.</p>
+            <p>Purchases count now. Buy at least 1,000 CLXT on MintMe by 10 February 2027, hold it in your own wallet until 11 April 2027, and GDN sends you 50% more, up to 50,000 CLXT each, from a pool of 20,000,000 CLXT. Residents of the United States can now take part. Some other countries are excluded.</p>
             <div className="hero-actions" style={{ marginTop: 18 }}><Link className="btn btn-primary" href="/holder-bonus">See the terms →</Link></div>
           </div>
           <div className="notice warn" style={{ marginTop: 20 }}>
