@@ -100,11 +100,11 @@ export default function TokenFacts() {
       <section id="buy" className="section" style={{ paddingTop: 0 }}>
         <div className="container" style={{ maxWidth: 900 }}>
           <h2 className="h-section">How to buy CLXT</h2>
-          <p className="lede" style={{ marginTop: 12 }}>CLXT is bought on MintMe, and there are two ways: through a MintMe account with USDT or ETH, or <a href="#buy-wallet">straight from your own wallet</a> with ETH. People in the United States can use only the wallet route. It is a new, thin market and GDN is a seller there, so read <a href="#market">where CLXT trades</a> before you buy.</p>
+          <p className="lede" style={{ marginTop: 12 }}>CLXT is bought on MintMe, and there are two ways: through a MintMe account with USDT or ETH, or <a href="#buy-wallet">straight from your own wallet</a> with ETH. People in the United States can now use either one. It is a new, thin market and GDN is a seller there, so read <a href="#market">where CLXT trades</a> before you buy.</p>
           <p style={{ marginTop: 12 }}>Purchases of at least 1,000 CLXT made now, and until 10 February 2027, can qualify for the <Link href="/holder-bonus">CLXT Holder Bonus</Link>. It is not open to residents of the United States and some other countries.</p>
           <h3 style={{ marginTop: 28 }}>Through a MintMe account</h3>
           <div className="steps">
-            <div className="step"><div className="n">01</div><h4>Open a MintMe account</h4><p>Sign up at <a href={SITE.mintme} target="_blank" rel="noopener">mintme.com ↗</a>. MintMe is an independent exchange and its own terms apply. MintMe does not allow people in the United States to hold or trade in MintMe accounts. If that is you, use <a href="#buy-wallet">the wallet route</a>.</p></div>
+            <div className="step"><div className="n">01</div><h4>Open a MintMe account</h4><p>Sign up at <a href={SITE.mintme} target="_blank" rel="noopener">mintme.com ↗</a>. MintMe is an independent exchange and its own <a href="https://www.mintme.com/terms-of-service" target="_blank" rel="noopener">terms ↗</a> apply. MintMe told us on 26 December 2026 that people in the United States can now open accounts. Its terms leave it to you to check that the law where you live allows you to use it.</p></div>
             <div className="step"><div className="n">02</div><h4>Deposit USDT or ETH</h4><p>In your MintMe wallet, choose deposit and send USDT or ETH to the address MintMe shows you. Check the network it names before you send.</p></div>
             <div className="step"><div className="n">03</div><h4>Open the CLXT market</h4><p>Use the links below. On MintMe, check that the token page shows the contract <code>{shortAddr(CONTRACTS.clxt)}</code> before you trade.</p></div>
             <div className="step"><div className="n">04</div><h4>Place a buy order</h4><p>Enter the amount of CLXT and your price, check the total, then confirm. An order fills only against a sell order at your price or lower.</p></div>
@@ -113,13 +113,13 @@ export default function TokenFacts() {
             <a className="btn btn-primary" href={SITE.mintmeUsdt} target="_blank" rel="noopener" onClick={() => trackEvent("mintme_click", { market: "CLXT_USDT" })}>CLXT/USDT market on MintMe ↗</a>
             <a className="btn btn-outline" href={SITE.mintmeEth} target="_blank" rel="noopener" onClick={() => trackEvent("mintme_click", { market: "CLXT_ETH" })}>CLXT/ETH market on MintMe ↗</a>
           </div>
-          <h3 id="buy-wallet" style={{ marginTop: 40 }}>From your own wallet, including buyers in the United States</h3>
-          <p style={{ marginTop: 12 }}>MintMe&apos;s <a href="https://www.mintme.com/terms-of-service" target="_blank" rel="noopener">terms ↗</a> (clause 7.4.1) let people in the United States trade through MintMe DEX directly from their own wallets.</p>
+          <h3 id="buy-wallet" style={{ marginTop: 40 }}>From your own wallet</h3>
+          <p style={{ marginTop: 12 }}>Pay with ETH through MintMe DEX, without depositing into a MintMe account first. The same MintMe terms apply.</p>
           <div className="steps">
             <div className="step"><div className="n">01</div><h4>Open CLXT on MintMe</h4><p>Go to the <a href={SITE.mintme} target="_blank" rel="noopener">CLXT page ↗</a> and choose the DEX tab. Check that the page shows the contract <code>{shortAddr(CONTRACTS.clxt)}</code>.</p></div>
             <div className="step"><div className="n">02</div><h4>Connect your wallet</h4><p>Connect a wallet such as MetaMask and approve MintMe&apos;s sign in request. Never type your recovery phrase into any website.</p></div>
             <div className="step"><div className="n">03</div><h4>Enter the amount</h4><p>Enter the ETH you want to spend and MintMe shows the CLXT you receive. Fees are included, so a small purchase costs more per CLXT. On 16 December 2026 the minimum was about 0.001 ETH.</p></div>
-            <div className="step"><div className="n">04</div><h4>Confirm the payment</h4><p>Check the amounts, then confirm in your wallet without delay. If a payment expires, MintMe retries it when it arrives within 24 hours. After that it appears in the CEX tab, the account side of MintMe that is closed to people in the United States.</p></div>
+            <div className="step"><div className="n">04</div><h4>Confirm the payment</h4><p>Check the amounts, then confirm in your wallet without delay. If a payment expires, MintMe retries it when it arrives within 24 hours. After that it appears in the CEX tab, the account side of MintMe.</p></div>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 24 }}>
             <a className="btn btn-primary" href={SITE.mintme} target="_blank" rel="noopener" onClick={() => trackEvent("mintme_click", { market: "CLXT_DEX" })}>Buy from your own wallet on MintMe ↗</a>
